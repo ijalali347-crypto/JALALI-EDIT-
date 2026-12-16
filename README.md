@@ -1,7 +1,25 @@
-# Jalali Editor 🎬🖼️🎙️
+# Jalali Editor 🎬🖼️🎙️✍️
 
-A free photo, video and voice-effects editor that runs in the phone browser.
+A free photo, video, voice-effects, text-to-video and photo-to-video editor that runs in the phone browser.
 **Everything stays on your device** — no upload, no account, no server.
+
+## v5 text to video + photo to video
+New home cards: **Text to Video** and **Photo to Video** (idea inspired by
+the ShortGPT concept — original browser-only implementation, no ShortGPT
+code/logo, no API keys, nothing uploaded).
+
+- **Text to Video:** title + script (one scene per line, or sentences),
+  auto scene time by words or manual seconds/scene, backgrounds
+  (Sky/Sunset/Ocean/Night/White/Black), caption size/colour/position,
+  fade/slide/zoom text animation, browser voice preview
+  (voice/speed/pitch), 9:16 canvas export with progress.
+  Honest limit: browser speech plays in preview but cannot be recorded
+  into the export, so export is silent unless you add a recorded/uploaded
+  audio file — that file is mixed into the exported video.
+- **Photo to Video:** add many photos, reorder/remove, seconds per photo,
+  Ken Burns motion (zoom in/out, pan left/right, none), fade/slide/no
+  transition, filter presets, caption, 9:16 / 1:1 / 16:9, optional
+  music/voice audio file mixed into export, progress + download.
 
 ## v4 settings
 Clean home screen: logo, New project and Photo/Video/Voice cards only.
@@ -53,8 +71,8 @@ It then opens like a normal app and works offline after the first load.
 
 ## Files
 - `index.html` — the app screens
-- `styles-v4.css` — design
-- `app-v4.js` — all editor logic
+- `styles-v5.css` — design
+- `app-v5.js` — all editor logic
 - `manifest.webmanifest`, `sw.js`, `icon-v4.svg` — installable PWA
 
-Version: **v4**
+Version: **v5**

@@ -4,17 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0ea5e9">
-<meta name="description" content="Jalali Editor — photo, video and voice editor. Everything stays on your phone.">
+<meta name="description" content="Jalali Editor — photo, video, voice, text-to-video and photo-to-video editor. Everything stays on your phone.">
 <title>Jalali Editor</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-v4.svg" type="image/svg+xml">
-<link rel="stylesheet" href="styles-v4.css">
+<link rel="stylesheet" href="styles-v5.css">
 </head>
 <body>
 <header class="topbar">
   <button id="backBtn" class="icon-btn hidden" aria-label="Back">‹</button>
-  <div class="brand"><img class="logo" src="icon-v4.svg" alt="Jalali Editor logo"><div><strong>Jalali Editor</strong><small>Photo • Video • Voice</small></div></div>
-  <span class="version">v4</span>
+  <div class="brand"><img class="logo" src="icon-v4.svg" alt="Jalali Editor logo"><div><strong>Jalali Editor</strong><small>Photo • Video • Voice • AI Video</small></div></div>
+  <span class="version">v5</span>
   <button id="settingsBtn" class="icon-btn gear" aria-label="Settings">⚙️</button>
 </header>
 
@@ -31,13 +31,17 @@
     <button class="big-card video-card" data-open="video"><span class="card-icon">🎬</span><strong>Video</strong><small>Trim, speed, filters, text</small></button>
     <button class="big-card voice-card" data-open="voice"><span class="card-icon">🎙️</span><strong>Voice</strong><small>Chipmunk, deep, robot, echo</small></button>
   </div>
+  <div class="cards cards2">
+    <button class="big-card textvideo-card" data-open="textvideo"><span class="card-icon">✍️🎬</span><strong>Text to Video</strong><small>Write script → scenes, captions, voice</small></button>
+    <button class="big-card photovideo-card" data-open="photovideo"><span class="card-icon">🖼️🎬</span><strong>Photo to Video</strong><small>Photos → motion slideshow video</small></button>
+  </div>
 </section>
 <!-- SETTINGS -->
 <section id="screen-settings" class="screen settings-screen">
   <h1 class="settings-title">⚙️ Settings</h1>
   <div class="panel">
     <h2>Jalali Editor</h2>
-    <p class="muted">Version <b>v4</b> • Photo • Video • Voice<br>Everything stays on your phone.</p>
+    <p class="muted">Version <b>v5</b> • Photo • Video • Voice • Text to Video • Photo to Video<br>Everything stays on your phone.</p>
     <button id="installBtn" class="btn ghost hidden">📲 Install app on home screen</button>
   </div>
   <div class="panel">
@@ -49,11 +53,14 @@
   <div class="panel help">
     <h2>How to use — simple</h2>
     <ol>
-      <li>Tap <b>New project</b>, choose Photo, Video or Voice.</li>
+      <li>Tap <b>New project</b>, choose Photo, Video, Voice, Text to Video or Photo to Video.</li>
       <li>Your file stays big on top — it never moves while you edit.</li>
       <li>Tools are at the bottom. Tap a tool, change it, see result same time.</li>
       <li>Tap <b>Export</b>. Finished file downloads to your phone.</li>
     </ol>
+    <p class="muted"><b>Text to Video:</b> write one scene per line, pick background + voice, Play preview, then Export. Browser voice speaks in preview but cannot be recorded into export — add a recorded/uploaded audio file in Voice tab if you want sound inside exported video.</p>
+    <p class="muted"><b>Photo to Video:</b> add photos, choose motion + transition, add music file if you like, Export.</p>
+    <p class="muted">Text/Photo to Video idea inspired by the ShortGPT concept — original browser-only implementation, no API keys, nothing uploaded.</p>
     <p class="muted">Video export records in real time (30-second clip ≈ 30 seconds), WebM or MP4 as your browser supports.</p>
   </div>
 </section>
@@ -254,9 +261,148 @@
     </nav>
   </div>
 </section>
+
+<!-- TEXT TO VIDEO -->
+<section id="screen-textvideo" class="screen editor">
+  <div class="preview gen-stage">
+    <canvas id="tvCanvas" width="540" height="960"></canvas>
+    <div class="preview-actions right"><button class="mini-btn gold" id="tvExportTop">⬇ Export</button></div>
+  </div>
+  <div class="timeline">
+    <button class="play-btn" id="tvPlay">▶ Play preview</button>
+    <span class="time-label" id="tvInfo">Write script below 👇</span>
+  </div>
+  <div class="sheet"><div class="panels">
+    <div id="t-script" class="tab-panel active">
+      <input type="text" id="tvTitle" class="text-input" placeholder="Video title (optional)" maxlength="60">
+      <textarea id="tvScript" class="script-input" rows="6" placeholder="Write your script here.&#10;One scene per line.&#10;Or write sentences. Each sentence becomes a scene."></textarea>
+      <div class="chips" id="tvDurationMode">
+        <button class="chip active" data-mode="auto">⏱ Auto scene time</button>
+        <button class="chip" data-mode="manual">✋ My scene time</button>
+      </div>
+      <label class="slider-row"><span>Seconds / scene</span><input type="range" id="tvSeconds" min="2" max="8" step="0.5" value="3"><b id="tvSecondsVal">3s</b></label>
+      <button class="btn wide" id="tvSample">✨ Try sample script</button>
+      <p class="hint" id="tvSceneInfo"></p>
+    </div>
+    <div id="t-style" class="tab-panel">
+      <p class="muted">Background:</p>
+      <div class="chips" id="tvBg">
+        <button class="chip active" data-bg="sky">☁️ Sky</button>
+        <button class="chip" data-bg="sunset">🌅 Sunset</button>
+        <button class="chip" data-bg="ocean">🌊 Ocean</button>
+        <button class="chip" data-bg="night">🌙 Night</button>
+        <button class="chip" data-bg="white">⚪ White</button>
+        <button class="chip" data-bg="black">⚫ Black</button>
+      </div>
+      <label class="slider-row"><span>Caption size</span><input type="range" id="tvCaptionSize" min="28" max="84" value="52"><b id="tvCaptionSizeVal">52</b></label>
+      <label class="color-row"><span>Caption colour</span><input type="color" id="tvCaptionColor" value="#ffffff"></label>
+      <p class="muted">Caption position:</p>
+      <div class="chips" id="tvCaptionPos">
+        <button class="chip" data-pos="top">Top</button>
+        <button class="chip active" data-pos="middle">Middle</button>
+        <button class="chip" data-pos="bottom">Bottom</button>
+      </div>
+      <p class="muted">Text animation:</p>
+      <div class="chips" id="tvAnim">
+        <button class="chip active" data-anim="fade">Fade</button>
+        <button class="chip" data-anim="slide">Slide up</button>
+        <button class="chip" data-anim="zoom">Zoom</button>
+        <button class="chip" data-anim="none">None</button>
+      </div>
+    </div>
+    <div id="t-voice" class="tab-panel">
+      <label class="select-row"><span>Voice</span><select id="tvVoice" class="select-input"></select></label>
+      <label class="slider-row"><span>Voice speed</span><input type="range" id="tvRate" min="50" max="150" value="100"><b id="tvRateVal">100%</b></label>
+      <label class="slider-row"><span>Voice pitch</span><input type="range" id="tvPitch" min="50" max="150" value="100"><b id="tvPitchVal">100%</b></label>
+      <button class="btn primary wide" id="tvSpeak">🔊 Play with voice</button>
+      <p class="status">⚠️ Honest note: browser voice speaks in preview, but browsers cannot record that voice into exported video. Export will be <b>silent</b> unless you add your own recorded/uploaded audio below — that audio <b>will</b> be inside export.</p>
+      <label class="btn wide">🎵 Add audio for export<input type="file" id="tvAudioInput" accept="audio/*" hidden></label>
+      <p class="muted" id="tvAudioInfo">No audio file added.</p>
+      <button class="btn wide hidden" id="tvAudioClear">Remove audio file</button>
+    </div>
+    <div id="t-export" class="tab-panel">
+      <button class="btn gold wide" id="tvExport">⬇ Export text video (9:16)</button>
+      <p class="status" id="tvStatus">Export records in real time. Keep page open.</p>
+      <div class="progress hidden" id="tvProgressWrap"><div id="tvProgress"></div></div>
+    </div>
+  </div>
+  <nav class="tabbar" data-tabs="textvideo">
+    <button class="tab active" data-panel="t-script"><span>✍️</span>Script</button>
+    <button class="tab" data-panel="t-style"><span>🎨</span>Style</button>
+    <button class="tab" data-panel="t-voice"><span>🔊</span>Voice</button>
+    <button class="tab" data-panel="t-export"><span>⬇</span>Export</button>
+  </nav></div>
+</section>
+
+<!-- PHOTO TO VIDEO -->
+<section id="screen-photovideo" class="screen editor">
+  <div class="preview gen-stage">
+    <canvas id="pvCanvas" width="540" height="960"></canvas>
+    <div id="pvEmpty" class="empty">🖼️🎬<p>Add photos to make video</p></div>
+    <div class="preview-actions left"><label class="mini-btn primary">＋ Photos<input type="file" id="pvInput" accept="image/*" multiple hidden></label></div>
+    <div class="preview-actions right"><button class="mini-btn gold" id="pvExportTop">⬇ Export</button></div>
+  </div>
+  <div class="timeline">
+    <button class="play-btn" id="pvPlay">▶ Play preview</button>
+    <span class="time-label" id="pvInfo">No photos yet</span>
+  </div>
+  <div class="sheet"><div class="panels">
+    <div id="pv-photos" class="tab-panel active">
+      <label class="btn primary wide">＋ Add photos<input type="file" id="pvInput2" accept="image/*" multiple hidden></label>
+      <label class="slider-row"><span>Seconds / photo</span><input type="range" id="pvSeconds" min="1" max="8" step="0.5" value="3"><b id="pvSecondsVal">3s</b></label>
+      <div id="pvList" class="pv-list"></div>
+      <p class="hint">Use ↑ ↓ to reorder, ✕ to remove.</p>
+    </div>
+    <div id="pv-motion" class="tab-panel">
+      <p class="muted">Motion (Ken Burns):</p>
+      <div class="chips" id="pvMotion">
+        <button class="chip active" data-motion="zoomin">🔍 Zoom in</button>
+        <button class="chip" data-motion="zoomout">Zoom out</button>
+        <button class="chip" data-motion="panleft">⬅ Pan left</button>
+        <button class="chip" data-motion="panright">Pan right ➡</button>
+        <button class="chip" data-motion="none">None</button>
+      </div>
+      <p class="muted">Transition:</p>
+      <div class="chips" id="pvTransition">
+        <button class="chip active" data-transition="fade">Fade</button>
+        <button class="chip" data-transition="slide">Slide</button>
+        <button class="chip" data-transition="none">None</button>
+      </div>
+    </div>
+    <div id="pv-style" class="tab-panel">
+      <p class="muted">Filter:</p>
+      <div class="chips" id="pvFilter"></div>
+      <input type="text" id="pvCaption" class="text-input" placeholder="Caption text on video (optional)" maxlength="80">
+      <p class="muted">Shape:</p>
+      <div class="chips" id="pvAspect">
+        <button class="chip active" data-aspect="9:16">9:16 Reel</button>
+        <button class="chip" data-aspect="1:1">1:1 Square</button>
+        <button class="chip" data-aspect="16:9">16:9 Wide</button>
+      </div>
+    </div>
+    <div id="pv-sound" class="tab-panel">
+      <label class="btn wide">🎵 Add music / voice audio<input type="file" id="pvAudioInput" accept="audio/*" hidden></label>
+      <p class="muted" id="pvAudioInfo">No audio file. Export will be silent.</p>
+      <button class="btn wide hidden" id="pvAudioClear">Remove audio file</button>
+      <p class="status">Audio file will be mixed into exported video.</p>
+    </div>
+    <div id="pv-export" class="tab-panel">
+      <button class="btn gold wide" id="pvExport">⬇ Export photo video</button>
+      <p class="status" id="pvStatus">Export records in real time. Keep page open.</p>
+      <div class="progress hidden" id="pvProgressWrap"><div id="pvProgress"></div></div>
+    </div>
+  </div>
+  <nav class="tabbar" data-tabs="photovideo">
+    <button class="tab active" data-panel="pv-photos"><span>🖼️</span>Photos</button>
+    <button class="tab" data-panel="pv-motion"><span>🎥</span>Motion</button>
+    <button class="tab" data-panel="pv-style"><span>🎨</span>Style</button>
+    <button class="tab" data-panel="pv-sound"><span>🎵</span>Sound</button>
+    <button class="tab" data-panel="pv-export"><span>⬇</span>Export</button>
+  </nav></div>
+</section>
 </main>
 
 <div id="toast" class="toast hidden"></div>
-<script src="app-v4.js"></script>
+<script src="app-v5.js"></script>
 </body>
 </html>
