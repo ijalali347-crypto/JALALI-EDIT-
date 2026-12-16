@@ -2,7 +2,7 @@
 
 Real backend for **Text to Video** and **Photo to Video** — Python FastAPI +
 Pillow + ffmpeg. This is the **free test**: run it on any computer, no paid
-server, **no API keys required**.
+server; real footage needs only a **free Pexels key**.
 
 > Why a backend at all? GitHub Pages only hosts the front app. Rendering a
 > real MP4 with a real voice inside needs a server. ShortGPT itself is a
@@ -14,7 +14,7 @@ server, **no API keys required**.
 | Endpoint | What |
 |---|---|
 | `GET /health` | Status, ffmpeg/voice readiness, which optional keys are present (booleans only) |
-| `POST /text-to-video` | JSON `{title, script, voice?, background?, seconds_per_scene?}` → 720×1280 MP4, scenes split by lines/sentences, animated gradient background, burned captions, **edge-tts voice inside the video** (silent + clear `voice_status` if voice fails) |
+| `POST /text-to-video` | JSON `{title, script, voice?, background?, seconds_per_scene?, footage?, mode?, pexels_api_key?}` → 720×1280 MP4, scenes split by lines/sentences, burned captions, **edge-tts voice inside**. **Real footage default ON**: with a Pexels key (env `PEXELS_API_KEY` or request `pexels_api_key`, used once, never logged/stored) it searches Pexels Videos by script keywords, downloads 2-4 portrait clips (Pexels hosts only, 60 MB / 45 s limits), trim/concat/crop, captions over footage; response adds `footage_status` + `footage_sources` credits. No key/no results/`footage:false` → animated gradient background with clear `footage_status` (`no_key`/`no_results`/`disabled`/`error`) |
 | `POST /photo-to-video` | Multipart `photos[]` + `duration`, `motion` (zoomin/zoomout/panleft/panright/none), `caption`, `transition` (fade/slide/none), `aspect` (9:16/1:1/16:9), optional `audio` file → slideshow MP4 |
 | `GET /download/{file}` | Download a rendered MP4 (files auto-delete after 1 hour) |
 
@@ -38,7 +38,8 @@ Test it:
 curl http://127.0.0.1:7860/health
 curl -X POST http://127.0.0.1:7860/text-to-video \
   -H 'Content-Type: application/json' \
-  -d '{"title":"Never Give Up","script":"A small turtle wanted to climb the mountain.\nSlowly, slowly, he reached the top.","background":"sky"}'
+  -d '{"title":"Birds","script":"Create a Birds flying around on jungle","pexels_api_key":"YOUR_FREE_PEXELS_KEY"}'
+# no key -> gradient fallback, footage_status starts with "no_key:"
 curl -X POST http://127.0.0.1:7860/photo-to-video \
   -F photos=@photo1.jpg -F photos=@photo2.jpg \
   -F duration=3 -F motion=zoomin -F caption="My trip" -F transition=fade
@@ -64,13 +65,15 @@ push this `backend/` folder as the Space root (Dockerfile already listens on
 Docker environment. Usable size is the $25/month instance (1 CPU / 2 GB);
 the $7 / 512 MB size is too small for video rendering and will crash.
 
-## Optional API keys (not needed for the test)
+## API keys
 
-`.env.example` lists the names only: `GEMINI_API_KEY`, `OPENAI_API_KEY`,
-`PEXELS_API_KEY`. The code reads them if present but **does not use them
-yet** — AI script writing / stock footage enhancement is a marked stub for
-the paid deployment. Voice uses free edge-tts. Never commit real keys;
-set them as server environment variables / secrets only.
+`PEXELS_API_KEY` (free from pexels.com/api) enables **real footage** in
+Text to Video. Set it as a server secret, OR paste it in the app
+(Settings ⚙️ → Real footage) — the app sends it to your backend per
+request; the backend uses it once and never logs/stores it.
+`GEMINI_API_KEY` / `OPENAI_API_KEY` are read if present but not used yet
+(AI script writing stub). Voice uses free edge-tts. Never commit real
+keys; `.env.example` lists names only.
 
 ## Files
 

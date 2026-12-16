@@ -1,26 +1,38 @@
-"""Jalali Editor backend — free-test real backend (no paid server, no API keys required).
+"""Jalali Editor backend — real backend (free-test friendly).
 
 FastAPI + Pillow frame rendering + ffmpeg encoding.
 - GET  /health
-- POST /text-to-video   JSON {title, script, voice?, background?, seconds_per_scene?}
+- POST /text-to-video   JSON {title, script, voice?, background?,
+                               seconds_per_scene?, footage?, mode?,
+                               pexels_api_key?}
 - POST /photo-to-video  multipart photos[] + duration/motion/caption/transition/aspect (+ optional audio)
 - GET  /download/{file}
 
-Voice: edge-tts if installed and internet works; otherwise the video is
-rendered with a silent audio track and voice_status says so clearly.
+Text to Video real-footage mode (default ON): with a Pexels API key the
+backend searches Pexels Videos for the script's keywords (e.g. "birds
+flying jungle"), downloads 2-4 portrait clips, crops them to 720x1280,
+burns the captions over the footage and muxes the edge-tts voice.
+Without a key (or with no results) it falls back to the colour-gradient
+background and footage_status says exactly why — never silently.
 
-Optional env vars GEMINI_API_KEY / OPENAI_API_KEY / PEXELS_API_KEY are read
-if present. They are NOT required and NOT used yet — script/footage
-enhancement is a clearly marked stub for a later paid deployment.
-No secrets live in this code; keys only ever come from the environment.
+The Pexels key comes from the PEXELS_API_KEY environment variable, or
+from the request body (free test: the app sends the user's own key from
+Settings to their own backend). A request-body key is used for that one
+request only: never logged, never stored, never returned.
+Voice: edge-tts if installed and internet works; otherwise silent track
+with a clear voice_status. No secrets live in this code.
 """
 import asyncio
 import io
+import json
 import os
 import re
 import shutil
 import subprocess
 import time
+import urllib.error
+import urllib.parse
+import urllib.request
 import uuid
 from pathlib import Path
 
@@ -44,10 +56,19 @@ MAX_AUDIO_BYTES = 25 * 1024 * 1024
 RENDER_TIMEOUT = 300  # seconds per ffmpeg run
 OUTPUT_TTL = 3600  # delete rendered files older than 1 hour
 
-# Optional enhancement keys (stub only — never required, never logged).
-GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
-OPENAI_API_KEY = os.environ.get("OPENAI_API_KEY", "")
-PEXELS_API_KEY = os.environ.get("PEXELS_API_KEY", "")
+# Real footage (Pexels) limits.
+PEXELS_SEARCH_URL = "https://api.pexels.com/videos/search"
+PEXELS_TIMEOUT = 20  # seconds per API search
+CLIP_DOWNLOAD_TIMEOUT = 45  # seconds per clip download
+MAX_CLIP_BYTES = 60 * 1024 * 1024
+MAX_FOOTAGE_CLIPS = 4
+STOPWORDS = {
+    "a", "an", "the", "create", "make", "generate", "show", "video",
+    "please", "of", "on", "in", "at", "to", "for", "with", "and", "or",
+    "is", "are", "was", "were", "be", "it", "its", "this", "that",
+    "around", "about", "me", "my", "i", "you", "we", "they", "he",
+    "she", "there", "here", "very", "really", "some", "any",
+}
 
 BACKGROUNDS = {
     "sky": ("#7dd3fc", "#0284c7", "#075985"),
@@ -59,7 +80,7 @@ BACKGROUNDS = {
 }
 DEFAULT_VOICE = "en-US-AriaNeural"
 
-app = FastAPI(title="Jalali Editor Backend", version="6.0.0")
+app = FastAPI(title="Jalali Editor Backend", version="7.0.0")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
@@ -278,6 +299,246 @@ def make_voice(scenes, voice, work_dir):
     return merged, durations, f"voice: edge-tts ({voice or DEFAULT_VOICE})"
 
 
+# ---------------------------------------------------------------- footage
+def footage_keywords(text, limit=6):
+    """'Create a Birds flying around on jungle' -> 'birds flying jungle'."""
+    words = re.findall(r"[a-z0-9']+", (text or "").lower())
+    kept = [w for w in words if w not in STOPWORDS and len(w) > 1]
+    seen, out = set(), []
+    for w in kept:
+        if w not in seen:
+            seen.add(w)
+            out.append(w)
+    return " ".join(out[:limit])
+
+
+def pexels_search(query, api_key):
+    """One Pexels Videos search. Returns list of video dicts (may be [])."""
+    params = urllib.parse.urlencode({
+        "query": query, "per_page": 15,
+        "orientation": "portrait", "size": "medium",
+    })
+    req = urllib.request.Request(
+        f"{PEXELS_SEARCH_URL}?{params}",
+        headers={"Authorization": api_key,
+                 "User-Agent": "JalaliEditorBackend/7"})
+    with urllib.request.urlopen(req, timeout=PEXELS_TIMEOUT) as resp:
+        data = json.loads(resp.read().decode("utf-8", "replace"))
+    videos = data.get("videos") if isinstance(data, dict) else None
+    return videos if isinstance(videos, list) else []
+
+
+def pick_video_file(video):
+    """Best downloadable file: portrait first, 540-1080 wide preferred."""
+    files = [f for f in (video.get("video_files") or [])
+             if isinstance(f, dict) and f.get("link")]
+    if not files:
+        return None
+
+    def score(f):
+        w, h = int(f.get("width") or 0), int(f.get("height") or 0)
+        portrait = 0 if h >= w else 1
+        if 540 <= w <= 1080:
+            size = 0
+        elif w > 1080:
+            size = 1
+        else:
+            size = 2
+        return (portrait, size, abs(w - 720))
+
+    return sorted(files, key=score)[0]
+
+
+def valid_pexels_file_url(url):
+    """Only https URLs on Pexels' own file hosts may be downloaded."""
+    try:
+        parts = urllib.parse.urlparse(url or "")
+    except ValueError:
+        return False
+    host = (parts.hostname or "").lower()
+    return (parts.scheme == "https"
+            and (host == "pexels.com" or host.endswith(".pexels.com")))
+
+
+def download_clip(url, dest):
+    """Stream a Pexels clip to dest with size/time limits. Returns bytes."""
+    if not valid_pexels_file_url(url):
+        raise ValueError("not a Pexels file URL")
+    req = urllib.request.Request(
+        url, headers={"User-Agent": "JalaliEditorBackend/7"})
+    total = 0
+    with urllib.request.urlopen(req, timeout=CLIP_DOWNLOAD_TIMEOUT) as resp:
+        ctype = (resp.headers.get("Content-Type") or "").lower()
+        if ctype and not (ctype.startswith("video/")
+                          or "octet-stream" in ctype):
+            raise ValueError(f"unexpected content type {ctype[:40]}")
+        with open(dest, "wb") as fh:
+            while True:
+                chunk = resp.read(256 * 1024)
+                if not chunk:
+                    break
+                total += len(chunk)
+                if total > MAX_CLIP_BYTES:
+                    raise ValueError("clip too big")
+                fh.write(chunk)
+    if total == 0 or probe_duration(dest) <= 0:
+        raise ValueError("downloaded clip is not a readable video")
+    return total
+
+
+def fetch_footage(scenes, title, api_key, work):
+    """Search + download 2-4 portrait clips for the script.
+
+    Returns (clips, sources, status): clips = local Paths, sources =
+    credit dicts. On any failure clips is [] and status explains why,
+    so the caller can fall back to the gradient background honestly.
+    """
+    queries = []
+    for scene in scenes:
+        q = footage_keywords(scene)
+        if q and q not in queries:
+            queries.append(q)
+    if not queries:
+        q = footage_keywords(title)
+        if q:
+            queries.append(q)
+    if not queries:
+        return [], [], "no_results: no searchable words in script"
+
+    # One clip per distinct scene query (max 4); a single-scene script
+    # gets up to 3 clips of the same subject so footage keeps moving.
+    wanted = MAX_FOOTAGE_CLIPS if len(queries) > 1 else 3
+    picked, used_ids = [], set()
+    try:
+        for query in queries[:MAX_FOOTAGE_CLIPS]:
+            for video in pexels_search(query, api_key):
+                vid = video.get("id")
+                if vid in used_ids:
+                    continue
+                vfile = pick_video_file(video)
+                if not vfile or not valid_pexels_file_url(vfile["link"]):
+                    continue
+                used_ids.add(vid)
+                picked.append((query, video, vfile))
+                break
+            if len(picked) >= wanted:
+                break
+        if len(picked) < min(2, wanted):
+            # Top up from the first query with different clips.
+            for video in pexels_search(queries[0], api_key):
+                if len(picked) >= wanted:
+                    break
+                vid = video.get("id")
+                if vid in used_ids:
+                    continue
+                vfile = pick_video_file(video)
+                if not vfile or not valid_pexels_file_url(vfile["link"]):
+                    continue
+                used_ids.add(vid)
+                picked.append((queries[0], video, vfile))
+    except urllib.error.HTTPError as exc:
+        if exc.code in (401, 403):
+            return [], [], "error: Pexels key rejected (check key in Settings)"
+        return [], [], f"error: Pexels search failed (HTTP {exc.code})"
+    except Exception as exc:
+        return [], [], f"error: Pexels search failed ({type(exc).__name__})"
+
+    if not picked:
+        return [], [], (f"no_results: Pexels found no portrait footage for "
+                        f"'{queries[0]}' — try simpler words")
+
+    clips, sources = [], []
+    for i, (query, video, vfile) in enumerate(picked):
+        dest = work / f"footage-{i}.mp4"
+        try:
+            download_clip(vfile["link"], dest)
+        except Exception:
+            continue  # one bad clip must not kill the whole video
+        clips.append(dest)
+        user = video.get("user") or {}
+        sources.append({
+            "query": query,
+            "page_url": video.get("url") or "",
+            "creator": user.get("name") or "Pexels creator",
+            "creator_url": user.get("url") or "",
+        })
+    if not clips:
+        return [], [], "error: footage clips could not be downloaded"
+    status = (f"used: {len(clips)} real Pexels clip(s) for "
+              f"'{queries[0]}'")
+    return clips, sources, status
+
+
+def caption_overlay_png(scene, title, idx, count):
+    """Transparent caption layer burned over footage (lower third)."""
+    layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    # soft dark band behind caption so white text reads on any footage
+    band = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    bd = ImageDraw.Draw(band)
+    bd.rectangle([0, int(H * 0.62), W, H], fill=(0, 0, 0, 110))
+    layer.alpha_composite(band.filter(ImageFilter.GaussianBlur(40)))
+    draw_caption(layer, scene, size=58, cy_ratio=0.80)
+    if title.strip():
+        draw_caption(layer, title.strip(), size=44, cy_ratio=0.08)
+    d = ImageDraw.Draw(layer)
+    d.rounded_rectangle([36, H - 56, W - 36, H - 46], 5,
+                        fill=(255, 255, 255, 90))
+    return layer
+
+
+def render_footage_video(clips, scenes, durations, title, audio_path,
+                         out_path, work):
+    """Trim/concat/crop clips to 720x1280, burn captions, mux audio."""
+    total = sum(durations)
+    seg = total / len(clips)
+    cmd = ["ffmpeg", "-y", "-v", "error"]
+    for clip in clips:
+        cmd += ["-stream_loop", "-1", "-i", str(clip)]
+    overlay_paths = []
+    for i, scene in enumerate(scenes):
+        p = work / f"overlay-{i}.png"
+        caption_overlay_png(scene, title, i, len(scenes)).save(p)
+        overlay_paths.append(p)
+        cmd += ["-i", str(p)]
+    audio_idx = len(clips) + len(overlay_paths)
+    if audio_path:
+        cmd += ["-i", str(audio_path)]
+    else:
+        cmd += ["-f", "lavfi", "-i",
+                "anullsrc=channel_layout=stereo:sample_rate=44100"]
+
+    filters = []
+    for i in range(len(clips)):
+        filters.append(
+            f"[{i}:v]trim=duration={seg:.2f},setpts=PTS-STARTPTS,"
+            f"scale={W}:{H}:force_original_aspect_ratio=increase,"
+            f"crop={W}:{H},fps={FPS},setsar=1[v{i}]")
+    concat_in = "".join(f"[v{i}]" for i in range(len(clips)))
+    filters.append(f"{concat_in}concat=n={len(clips)}:v=1:a=0[base]")
+    cur, start = "base", 0.0
+    for i, dur in enumerate(durations):
+        end = start + dur
+        nxt = f"ov{i}"
+        filters.append(
+            f"[{cur}][{len(clips) + i}:v]overlay=0:0:"
+            f"enable='between(t,{start:.2f},{end:.2f})'[{nxt}]")
+        cur, start = nxt, end
+    filters.append(
+        f"[{cur}]drawbox=x=36:y={H - 56}:"
+        f"w='(iw-72)*min(t/{total:.2f},1)':h=10:color=white@0.92:t=fill,"
+        f"format=yuv420p[vout]")
+    cmd += ["-filter_complex", ";".join(filters),
+            "-map", "[vout]", "-map", f"{audio_idx}:a",
+            "-t", f"{total:.2f}",
+            "-c:v", "libx264", "-preset", "veryfast", "-crf", "21",
+            "-r", str(FPS), "-c:a", "aac", "-b:a", "128k", "-ar", "44100",
+            "-shortest", "-movflags", "+faststart", str(out_path)]
+    res = subprocess.run(cmd, capture_output=True, text=True,
+                         timeout=RENDER_TIMEOUT)
+    if res.returncode != 0:
+        raise RuntimeError(f"footage render failed: {res.stderr[-300:]}")
+
+
 # ---------------------------------------------------------------- routes
 @app.get("/health")
 def health():
@@ -289,15 +550,17 @@ def health():
     return {
         "ok": True,
         "service": "jalali-editor-backend",
-        "version": "6.0.0",
+        "version": "7.0.0",
         "ffmpeg": shutil.which("ffmpeg") is not None,
         "edge_tts_installed": voice_ready,
         "keys_present": {  # booleans only — never the values
-            "gemini": bool(GEMINI_API_KEY),
-            "openai": bool(OPENAI_API_KEY),
-            "pexels": bool(PEXELS_API_KEY),
+            "gemini": bool(os.environ.get("GEMINI_API_KEY")),
+            "openai": bool(os.environ.get("OPENAI_API_KEY")),
+            "pexels": bool(os.environ.get("PEXELS_API_KEY")),
         },
-        "enhancement": "stub: optional keys are read but not used yet",
+        "footage": ("real Pexels footage when a key is available "
+                    "(server env or sent by the app); gradient fallback "
+                    "with footage_status otherwise"),
     }
 
 
@@ -307,6 +570,12 @@ class TextToVideoRequest(BaseModel):
     voice: str = Field(default="", max_length=80)
     background: str = Field(default="sky", max_length=20)
     seconds_per_scene: float | None = Field(default=None, ge=1, le=10)
+    # Real footage mode (default ON). mode="background"/"gradient" or
+    # footage=false forces the colour-gradient background.
+    footage: bool = True
+    mode: str = Field(default="footage", max_length=20)
+    # User's own Pexels key for free test; used once, never logged/stored.
+    pexels_api_key: str = Field(default="", max_length=200)
 
 
 @app.post("/text-to-video")
@@ -324,6 +593,47 @@ def text_to_video(req: TextToVideoRequest):
         total = sum(durations)
         if total > MAX_TOTAL_SECONDS:
             raise HTTPException(400, f"Video too long ({total:.0f}s, max {MAX_TOTAL_SECONDS}s). Shorten the script.")
+
+        # ---- real footage mode (default) with honest gradient fallback
+        want_footage = req.footage and req.mode.strip().lower() not in (
+            "background", "gradient", "colour", "color", "off", "none")
+        footage_status = "disabled: colour background chosen"
+        footage_sources = []
+        if want_footage:
+            api_key = (req.pexels_api_key.strip()
+                       or os.environ.get("PEXELS_API_KEY", "").strip())
+            if not api_key:
+                footage_status = (
+                    "no_key: no Pexels API key — colour background used. "
+                    "Add your free key in app Settings (pexels.com/api) "
+                    "for real footage.")
+            else:
+                clips, footage_sources, footage_status = fetch_footage(
+                    scenes, req.title, api_key, work)
+                if clips:
+                    out_name = f"jalali-text-video-{uuid.uuid4().hex[:8]}.mp4"
+                    out_path = OUTPUT_DIR / out_name
+                    try:
+                        render_footage_video(clips, scenes, durations,
+                                             req.title, audio_path,
+                                             out_path, work)
+                        return {
+                            "ok": True,
+                            "file": out_name,
+                            "download_url": f"/download/{out_name}",
+                            "duration_seconds": round(
+                                probe_duration(out_path), 2),
+                            "scenes": len(scenes),
+                            "voice_status": voice_status,
+                            "footage_status": footage_status,
+                            "footage_sources": footage_sources,
+                        }
+                    except Exception:
+                        footage_status = (
+                            "error: footage render failed — colour "
+                            "background used instead")
+                        footage_sources = []
+                        out_path.unlink(missing_ok=True)
 
         bg = gradient_bg(req.background)
         light = req.background == "white"
@@ -385,6 +695,8 @@ def text_to_video(req: TextToVideoRequest):
             "duration_seconds": round(probe_duration(out_path), 2),
             "scenes": len(scenes),
             "voice_status": voice_status,
+            "footage_status": footage_status,
+            "footage_sources": footage_sources,
         }
     finally:
         shutil.rmtree(work, ignore_errors=True)

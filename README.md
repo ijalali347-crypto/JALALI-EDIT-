@@ -2,7 +2,19 @@
 
 A free photo, video, voice-effects, text-to-video and photo-to-video editor that runs in the phone browser.
 **Everything stays on your device** by default — no upload, no account.
-Optional v6 backend (below) renders real MP4s on **your own** server.
+Optional backend (below) renders real MP4s on **your own** server.
+
+## v7 real footage (Pexels)
+Text to Video **Make with backend** now uses **real footage** by default:
+write "Birds flying around on jungle" and the backend searches Pexels
+Videos for those keywords, downloads 2-4 portrait clips, crops to
+720x1280, burns captions over the footage and muxes the voice.
+Needs a **free Pexels API key** (pexels.com/api): paste it in
+**Settings ⚙️ → Real footage (Pexels)** — saved on the phone only, sent
+only to your own backend. Toggle **Real footage** in the Script tab
+(default ON). No key / no results = colour-gradient background, and the
+status message says exactly why (`footage_status`). Clip credits are
+returned in `footage_sources` and shown in the app.
 
 ## v6 real backend (free test)
 New `backend/` folder: Python FastAPI + Pillow + ffmpeg server for real
@@ -13,8 +25,8 @@ see `backend/README.md`. In the app: **Settings ⚙️ → Backend URL** →
 paste server address → **Test connection**, then use
 **🖥️ Make with backend** in the Text/Photo to Video Export tabs.
 No backend connected = everything still works in the browser as before.
-Deploy later on Hugging Face PRO (~$9/month) or Render; optional
-Gemini/OpenAI/Pexels keys are read if present but not used yet (stub).
+Deploy later on Hugging Face PRO (~$9/month) or Render. Pexels key is
+used for real footage (v7); Gemini/OpenAI keys remain optional stubs.
 
 ## v5 text to video + photo to video
 New home cards: **Text to Video** and **Photo to Video** (idea inspired by
@@ -84,9 +96,9 @@ It then opens like a normal app and works offline after the first load.
 
 ## Files
 - `index.html` — the app screens
-- `styles-v6.css` — design
-- `app-v6.js` — all editor logic
+- `styles-v7.css` — design
+- `app-v7.js` — all editor logic
 - `backend/` — optional real-rendering server (FastAPI + ffmpeg)
 - `manifest.webmanifest`, `sw.js`, `icon-v4.svg` — installable PWA
 
-Version: **v6**
+Version: **v7**
