@@ -4,6 +4,28 @@ A free photo, video, voice-effects, text-to-video and photo-to-video editor that
 **Everything stays on your device** by default — no upload, no account.
 Optional backend (below) renders real MP4s on **your own** server.
 
+## v8 templates + richer tools
+- **Home:** search tools by word (photo/video/voice/cartoon…) and
+  **Quick templates** — Reel 9:16, Story 9:16, YouTube 16:9, Square 1:1 —
+  each opens the right editor with the shape already set.
+- **Photo:** 6 more presets (Golden, Sky Pop, Food, Night, B&W Film,
+  Peach), **Beauty smooth** (gentle blur blend), **Vignette**,
+  **Sharpen** (crisp contrast overlay), and text **background pill**
+  toggle. All undoable.
+- **Video:** **fade in/out** sliders (preview + export), text animation
+  (fade/slide/zoom/pulse, preview + export), **background music** file
+  mixed under video sound in export with its own volume, and a clear
+  **Save cover frame** button (frame-as-photo / frame→photo editor kept).
+- **Voice:** new effects **Child 🧒, Old man 👴, Telephone ☎️,
+  Underwater 🌊** (same effect graph in preview and WAV export) plus
+  **background music** loop with volume, mixed into preview and export.
+- **Text/Photo to Video:** one-tap templates **Kids cartoon, Ship,
+  Funny, News** (background/motion/filter/caption/sample script) and
+  caption styles (Bold white, Yellow pop, Sky pill, Kids big, News bar).
+- **Polish:** loading overlay for backend/photo-open/WAV work, clearer
+  empty/search states, toast live region, tab/chip ARIA states,
+  visible keyboard focus, reduced-motion support.
+
 ## v7 real footage (Pexels)
 Text to Video **Make with backend** now uses **real footage** by default:
 write "Birds flying around on jungle" and the backend searches Pexels
@@ -80,7 +102,7 @@ Same layout and features as v2, new logo and colours.
 
 ### 🎙️ Voice Effects
 - Record your voice (microphone permission) or open an audio file
-- Effects: Normal, Chipmunk 🐿️, Deep voice 🦁, Robot 🤖, Echo 🏔️, Hall/Reverb 🏛️, Slow 🐢, Fast ⚡
+- Effects: Normal, Chipmunk 🐿️, Deep voice 🦁, Robot 🤖, Echo 🏔️, Hall/Reverb 🏛️, Slow 🐢, Fast ⚡, Child 🧒, Old man 👴, Telephone ☎️, Underwater 🌊 + background music mix
 - Waveform view, trim start/end, play preview, export WAV
 
 ## Install on your phone
@@ -96,9 +118,9 @@ It then opens like a normal app and works offline after the first load.
 
 ## Files
 - `index.html` — the app screens
-- `styles-v7.css` — design
-- `app-v7.js` — all editor logic
+- `styles-v8.css` — design
+- `app-v8.js` — all editor logic
 - `backend/` — optional real-rendering server (FastAPI + ffmpeg)
 - `manifest.webmanifest`, `sw.js`, `icon-v4.svg` — installable PWA
 
-Version: **v7**
+Version: **v8**

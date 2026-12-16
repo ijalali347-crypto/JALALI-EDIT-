@@ -8,13 +8,13 @@
 <title>Jalali Editor</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-v4.svg" type="image/svg+xml">
-<link rel="stylesheet" href="styles-v7.css">
+<link rel="stylesheet" href="styles-v8.css">
 </head>
 <body>
 <header class="topbar">
   <button id="backBtn" class="icon-btn hidden" aria-label="Back">‹</button>
   <div class="brand"><img class="logo" src="icon-v4.svg" alt="Jalali Editor logo"><div><strong>Jalali Editor</strong><small>Photo • Video • Voice • AI Video</small></div></div>
-  <span class="version">v7</span>
+  <span class="version">v8</span>
   <button id="settingsBtn" class="icon-btn gear" aria-label="Settings">⚙️</button>
 </header>
 
@@ -26,14 +26,23 @@
     <p>No upload. No account. Your files stay on your device.</p>
   </div>
   <button id="newProjectBtn" class="new-project"><span class="plus">＋</span> New project</button>
+  <label class="search-row"><span aria-hidden="true">🔎</span><input type="search" id="homeSearch" class="search-input" placeholder="Search tools… photo, video, voice, cartoon" aria-label="Search editor tools" autocomplete="off"></label>
+  <p class="section-label">⚡ Quick templates</p>
+  <div class="template-row" id="homeTemplates" role="group" aria-label="Quick templates">
+    <button class="template-card" data-template="reel"><span>📱</span><strong>Reel</strong><small>9:16 video</small></button>
+    <button class="template-card" data-template="story"><span>🌈</span><strong>Story</strong><small>9:16 photo</small></button>
+    <button class="template-card" data-template="youtube"><span>▶️</span><strong>YouTube</strong><small>16:9 video</small></button>
+    <button class="template-card" data-template="square"><span>⬜</span><strong>Square</strong><small>1:1 photo</small></button>
+  </div>
+  <p class="hint hidden" id="homeSearchEmpty" role="status">No tool found. Try “photo”, “video”, “voice” or “cartoon”.</p>
   <div class="cards" id="projectCards">
-    <button class="big-card photo-card" data-open="photo"><span class="card-icon">🖼️</span><strong>Photo</strong><small>Filters, crop, text, draw</small></button>
-    <button class="big-card video-card" data-open="video"><span class="card-icon">🎬</span><strong>Video</strong><small>Trim, speed, filters, text</small></button>
-    <button class="big-card voice-card" data-open="voice"><span class="card-icon">🎙️</span><strong>Voice</strong><small>Chipmunk, deep, robot, echo</small></button>
+    <button class="big-card photo-card" data-open="photo" data-search="photo picture image filter crop text sticker draw beauty"><span class="card-icon">🖼️</span><strong>Photo</strong><small>Filters, crop, text, draw</small></button>
+    <button class="big-card video-card" data-open="video" data-search="video reel youtube trim speed filter music cover"><span class="card-icon">🎬</span><strong>Video</strong><small>Trim, speed, filters, text</small></button>
+    <button class="big-card voice-card" data-open="voice" data-search="voice audio record effect chipmunk robot child music"><span class="card-icon">🎙️</span><strong>Voice</strong><small>Chipmunk, deep, robot, echo</small></button>
   </div>
   <div class="cards cards2">
-    <button class="big-card textvideo-card" data-open="textvideo"><span class="card-icon">✍️🎬</span><strong>Text to Video</strong><small>Write script → scenes, captions, voice</small></button>
-    <button class="big-card photovideo-card" data-open="photovideo"><span class="card-icon">🖼️🎬</span><strong>Photo to Video</strong><small>Photos → motion slideshow video</small></button>
+    <button class="big-card textvideo-card" data-open="textvideo" data-search="text to video script cartoon kids ship funny news caption ai"><span class="card-icon">✍️🎬</span><strong>Text to Video</strong><small>Write script → scenes, captions, voice</small></button>
+    <button class="big-card photovideo-card" data-open="photovideo" data-search="photo to video slideshow cartoon kids ship funny news music"><span class="card-icon">🖼️🎬</span><strong>Photo to Video</strong><small>Photos → motion slideshow video</small></button>
   </div>
 </section>
 <!-- SETTINGS -->
@@ -41,7 +50,7 @@
   <h1 class="settings-title">⚙️ Settings</h1>
   <div class="panel">
     <h2>Jalali Editor</h2>
-    <p class="muted">Version <b>v7</b> • Photo • Video • Voice • Text to Video • Photo to Video<br>Everything stays on your phone, unless you connect your backend below.</p>
+    <p class="muted">Version <b>v8</b> • Photo • Video • Voice • Text to Video • Photo to Video<br>Everything stays on your phone, unless you connect your backend below.</p>
     <button id="installBtn" class="btn ghost hidden">📲 Install app on home screen</button>
   </div>
   <div class="panel">
@@ -96,7 +105,13 @@
         <div class="filter-strip" id="photoPresets"></div>
         <p class="hint">Tap a filter — photo changes same time, on top 👆</p>
       </div>
-      <div id="p-adjust" class="tab-panel"><div id="photoSliders"></div></div>
+      <div id="p-adjust" class="tab-panel"><div id="photoSliders"></div>
+        <p class="section-label">✨ Beauty &amp; finish</p>
+        <label class="slider-row"><span>Beauty smooth</span><input type="range" id="photoBeauty" min="0" max="100" value="0" aria-label="Beauty smooth"><b id="photoBeautyVal">0%</b></label>
+        <label class="slider-row"><span>Vignette</span><input type="range" id="photoVignette" min="0" max="100" value="0" aria-label="Vignette"><b id="photoVignetteVal">0%</b></label>
+        <label class="slider-row"><span>Sharpen</span><input type="range" id="photoSharpen" min="0" max="100" value="0" aria-label="Sharpen"><b id="photoSharpenVal">0%</b></label>
+        <p class="hint">Beauty softens skin gently. Sharpen adds crisp contrast detail.</p>
+      </div>
       <div id="p-crop" class="tab-panel">
         <p class="muted">Crop shape (centre crop):</p>
         <div class="chips" id="cropChips">
@@ -117,6 +132,7 @@
         <label class="slider-row"><span>Size</span><input type="range" id="photoTextSize" min="16" max="140" value="54"><b id="photoTextSizeVal">54</b></label>
         <label class="slider-row"><span>Up / down</span><input type="range" id="photoTextY" min="5" max="95" value="85"><b id="photoTextYVal">85%</b></label>
         <label class="color-row"><span>Text colour</span><input type="color" id="photoTextColor" value="#ffffff"></label>
+        <label class="toggle-row"><span>💊 Background pill<small>Dark rounded background behind text — easy to read.</small></span><input type="checkbox" id="photoTextPill"></label>
         <button class="btn primary wide" id="photoAddText">Add text to photo</button>
         <p class="muted">You can add more than one text. Undo removes last change.</p>
       </div>
@@ -184,6 +200,9 @@
           <button class="chip" data-aspect="16:9">16:9 Wide</button>
         </div>
         <p class="hint">Trim with Start / End sliders under the video 👆</p>
+        <p class="section-label">🌫️ Fade in / out</p>
+        <label class="slider-row"><span>Fade in</span><input type="range" id="videoFadeIn" min="0" max="3" step="0.1" value="0" aria-label="Video fade in seconds"><b id="videoFadeInVal">0.0s</b></label>
+        <label class="slider-row"><span>Fade out</span><input type="range" id="videoFadeOut" min="0" max="3" step="0.1" value="0" aria-label="Video fade out seconds"><b id="videoFadeOutVal">0.0s</b></label>
       </div>
       <div id="v-speed" class="tab-panel">
         <div class="chips" id="speedChips">
@@ -201,16 +220,29 @@
         <input type="text" id="videoText" class="text-input" placeholder="Type text to show on video…" maxlength="60">
         <label class="slider-row"><span>Size</span><input type="range" id="videoTextSize" min="18" max="80" value="36"><b id="videoTextSizeVal">36</b></label>
         <label class="color-row"><span>Text colour</span><input type="color" id="videoTextColor" value="#ffffff"></label>
+        <p class="muted">Text animation:</p>
+        <div class="chips" id="videoTextAnim">
+          <button class="chip active" data-vanim="none">None</button>
+          <button class="chip" data-vanim="fade">Fade</button>
+          <button class="chip" data-vanim="slide">Slide up</button>
+          <button class="chip" data-vanim="zoom">Zoom</button>
+          <button class="chip" data-vanim="pulse">Pulse</button>
+        </div>
       </div>
       <div id="v-sound" class="tab-panel">
         <button class="btn wide" id="videoMute">🔊 Sound</button>
         <label class="slider-row"><span>Volume</span><input type="range" id="videoVolume" min="0" max="100" value="100"><b id="videoVolumeVal">100%</b></label>
+        <label class="btn wide">🎵 Add background music<input type="file" id="videoMusicInput" accept="audio/*" hidden></label>
+        <p class="muted" id="videoMusicInfo">No background music. Music is mixed under video sound in export.</p>
+        <label class="slider-row"><span>Music volume</span><input type="range" id="videoMusicVolume" min="0" max="100" value="35" aria-label="Background music volume"><b id="videoMusicVolumeVal">35%</b></label>
+        <button class="btn wide hidden" id="videoMusicClear">Remove background music</button>
       </div>
       <div id="v-export" class="tab-panel">
         <button class="btn gold wide" id="videoExport2">⬇ Export video</button>
         <p class="status" id="videoStatus">Export saves trimmed part with filters, text, speed and sound, in real time.</p>
         <div class="progress hidden" id="videoProgressWrap"><div id="videoProgress"></div></div>
         <div class="row">
+          <button class="btn wide" id="videoCoverFrame">🖼️ Save cover frame</button>
           <button class="btn wide" id="videoFramePhoto">📸 Save frame as photo</button>
           <button class="btn wide" id="videoFrameEdit">📸 Frame → Photo editor</button>
         </div>
@@ -252,6 +284,10 @@
           <button class="chip" data-effect="reverb">🏛️ Hall / Reverb</button>
           <button class="chip" data-effect="slow">🐢 Slow</button>
           <button class="chip" data-effect="fast">⚡ Fast</button>
+          <button class="chip" data-effect="child">🧒 Child</button>
+          <button class="chip" data-effect="oldman">👴 Old man</button>
+          <button class="chip" data-effect="telephone">☎️ Telephone</button>
+          <button class="chip" data-effect="underwater">🌊 Underwater</button>
         </div>
         <p class="hint">Tap effect — it plays same time so you hear it 👆</p>
       </div>
@@ -259,6 +295,12 @@
         <label class="slider-row"><span>Start</span><input type="range" id="audioTrimStart" min="0" max="100" step="0.1" value="0"><b id="audioTrimStartVal">0.0s</b></label>
         <label class="slider-row"><span>End</span><input type="range" id="audioTrimEnd" min="0" max="100" step="0.1" value="100"><b id="audioTrimEndVal">0.0s</b></label>
         <p class="hint">Pink part of wave on top is kept.</p>
+      </div>
+      <div id="a-music" class="tab-panel">
+        <label class="btn primary wide">🎵 Add background music<input type="file" id="voiceMusicInput" accept="audio/*" hidden></label>
+        <p class="muted" id="voiceMusicInfo">No background music. It loops quietly under your voice in preview + WAV export.</p>
+        <label class="slider-row"><span>Music volume</span><input type="range" id="voiceMusicVolume" min="0" max="100" value="22" aria-label="Voice background music volume"><b id="voiceMusicVolumeVal">22%</b></label>
+        <button class="btn wide hidden" id="voiceMusicClear">Remove background music</button>
       </div>
       <div id="a-export" class="tab-panel">
         <button class="btn gold wide" id="voiceExport2">⬇ Export WAV with effect</button>
@@ -268,6 +310,7 @@
     <nav class="tabbar" data-tabs="voice">
       <button class="tab active" data-panel="a-effects"><span>🎭</span>Effects</button>
       <button class="tab" data-panel="a-trim"><span>✂️</span>Trim</button>
+      <button class="tab" data-panel="a-music"><span>🎵</span>Music</button>
       <button class="tab" data-panel="a-export"><span>⬇</span>Export</button>
     </nav>
   </div>
@@ -297,6 +340,21 @@
       <p class="hint" id="tvSceneInfo"></p>
     </div>
     <div id="t-style" class="tab-panel">
+      <p class="section-label">🎨 Video templates</p>
+      <div class="chips" id="tvTemplates">
+        <button class="chip" data-tvtemplate="kids">🧒 Kids cartoon</button>
+        <button class="chip" data-tvtemplate="ship">🚢 Ship</button>
+        <button class="chip" data-tvtemplate="funny">😂 Funny</button>
+        <button class="chip" data-tvtemplate="news">📰 News</button>
+      </div>
+      <p class="muted">Caption style:</p>
+      <div class="chips" id="tvCaptionStyle">
+        <button class="chip active" data-capstyle="bold">Bold white</button>
+        <button class="chip" data-capstyle="yellow">💛 Yellow pop</button>
+        <button class="chip" data-capstyle="sky">☁️ Sky</button>
+        <button class="chip" data-capstyle="kids">🌈 Kids big</button>
+        <button class="chip" data-capstyle="news">📰 News bar</button>
+      </div>
       <p class="muted">Background:</p>
       <div class="chips" id="tvBg">
         <button class="chip active" data-bg="sky">☁️ Sky</button>
@@ -383,9 +441,24 @@
       </div>
     </div>
     <div id="pv-style" class="tab-panel">
+      <p class="section-label">🎨 Video templates</p>
+      <div class="chips" id="pvTemplates">
+        <button class="chip" data-pvtemplate="kids">🧒 Kids cartoon</button>
+        <button class="chip" data-pvtemplate="ship">🚢 Ship</button>
+        <button class="chip" data-pvtemplate="funny">😂 Funny</button>
+        <button class="chip" data-pvtemplate="news">📰 News</button>
+      </div>
       <p class="muted">Filter:</p>
       <div class="chips" id="pvFilter"></div>
       <input type="text" id="pvCaption" class="text-input" placeholder="Caption text on video (optional)" maxlength="80">
+      <p class="muted">Caption style:</p>
+      <div class="chips" id="pvCaptionStyle">
+        <button class="chip active" data-pvcap="bold">Bold white</button>
+        <button class="chip" data-pvcap="yellow">💛 Yellow pop</button>
+        <button class="chip" data-pvcap="sky">☁️ Sky pill</button>
+        <button class="chip" data-pvcap="kids">🌈 Kids big</button>
+        <button class="chip" data-pvcap="news">📰 News bar</button>
+      </div>
       <p class="muted">Shape:</p>
       <div class="chips" id="pvAspect">
         <button class="chip active" data-aspect="9:16">9:16 Reel</button>
@@ -416,7 +489,8 @@
 </section>
 </main>
 
-<div id="toast" class="toast hidden"></div>
-<script src="app-v7.js"></script>
+<div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+<div id="busyOverlay" class="busy hidden" role="status" aria-live="polite"><div class="busy-card"><span class="spinner" aria-hidden="true"></span><p id="busyText">Working…</p></div></div>
+<script src="app-v8.js"></script>
 </body>
 </html>
