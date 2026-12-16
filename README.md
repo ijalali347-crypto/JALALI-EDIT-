@@ -1,0 +1,45 @@
+# Jalali Editor 🎬🖼️🎙️
+
+A free photo, video and voice-effects editor that runs in the phone browser.
+**Everything stays on your device** — no upload, no account, no server.
+
+## What it does
+
+### 🖼️ Photo Editor
+- Filters: brightness, contrast, colour, hue, blur, sepia, black & white + one-tap presets (Vivid, Warm, Cool, Mono, Vintage, Drama, Soft)
+- Crop: Free, 1:1, 4:5, 9:16 (Reel), 16:9
+- Rotate, flip, frame/border with size
+- Text overlay (size, colour, position), emoji stickers (tap photo to move), draw/brush
+- Undo, reset, export PNG or JPG
+
+### 🎬 Video Editor
+- Trim start/end, speed 0.5× / 1× / 1.5× / 2×, volume and mute
+- Live filters + presets, text overlay, shape 9:16 / 1:1 / 16:9 / original
+- Save any frame as a photo, or send the frame to the Photo Editor
+- Export the finished video (WebM or MP4, whichever the browser supports).
+  Export records in real time — a 30-second clip takes about 30 seconds.
+  Keep the page open while exporting. Best in Chrome on Android.
+
+### 🎙️ Voice Effects
+- Record your voice (microphone permission) or open an audio file
+- Effects: Normal, Chipmunk 🐿️, Deep voice 🦁, Robot 🤖, Echo 🏔️, Hall/Reverb 🏛️, Slow 🐢, Fast ⚡
+- Waveform view, trim start/end, play preview, export WAV
+
+## Install on your phone
+Open the GitHub Pages link in Chrome → menu ⋮ → **Install app / Add to Home screen**.
+It then opens like a normal app and works offline after the first load.
+
+## Notes / honest limits
+- Video export depends on the phone browser (`MediaRecorder`). If it is not
+  supported, the app says so clearly instead of failing silently.
+- Sound is captured into exported video when the browser allows it; if not,
+  the app tells you the export has no sound.
+- Recent projects list stores only file name + time on the phone — never the file.
+
+## Files
+- `index.html` — the app screens
+- `styles-v1.css` — design
+- `app-v1.js` — all editor logic
+- `manifest.webmanifest`, `sw.js`, `icon.svg` — installable PWA
+
+Version: **v1**
