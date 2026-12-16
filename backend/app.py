@@ -8,17 +8,24 @@ FastAPI + Pillow frame rendering + ffmpeg encoding.
 - POST /photo-to-video  multipart photos[] + duration/motion/caption/transition/aspect (+ optional audio)
 - GET  /download/{file}
 
-Text to Video real-footage mode (default ON): with a Pexels API key the
-backend searches Pexels Videos for the script's keywords (e.g. "birds
-flying jungle"), downloads 2-4 portrait clips, crops them to 720x1280,
-burns the captions over the footage and muxes the edge-tts voice.
-Without a key (or with no results) it falls back to the colour-gradient
-background and footage_status says exactly why — never silently.
+Text to Video real-footage mode (default ON): the backend searches for
+the script's keywords (e.g. "birds flying jungle"), downloads 2-4 clips,
+crops them to 720x1280, burns the captions over the footage and muxes
+the edge-tts voice. Provider order: Pexels first when a Pexels key is
+available; if Pexels is rejected / finds nothing / downloads fail and a
+Pixabay key is set, it falls back to Pixabay. With only a Pixabay key it
+uses Pixabay directly. (Pexels has paused issuing new API keys, so
+Pixabay is the recommended free key for new users.) Without any key (or
+with no results) it falls back to the colour-gradient background and
+footage_status says exactly why — never silently.
 
 The Pexels key comes from the PEXELS_API_KEY environment variable, or
 from the request body (free test: the app sends the user's own key from
 Settings to their own backend). A request-body key is used for that one
-request only: never logged, never stored, never returned.
+request only: never logged, never stored, never returned. The Pixabay
+key comes only from the PIXABAY_API_KEY environment variable (server
+secret, e.g. Render Environment); Pixabay's API takes it as a query
+parameter, so error messages here never include request URLs.
 Voice: edge-tts if installed and internet works; otherwise silent track
 with a clear voice_status. No secrets live in this code.
 """
@@ -56,9 +63,11 @@ MAX_AUDIO_BYTES = 25 * 1024 * 1024
 RENDER_TIMEOUT = 300  # seconds per ffmpeg run
 OUTPUT_TTL = 3600  # delete rendered files older than 1 hour
 
-# Real footage (Pexels) limits.
+# Real footage (Pexels / Pixabay) limits.
 PEXELS_SEARCH_URL = "https://api.pexels.com/videos/search"
+PIXABAY_SEARCH_URL = "https://pixabay.com/api/videos/"
 PEXELS_TIMEOUT = 20  # seconds per API search
+PIXABAY_TIMEOUT = 20  # seconds per API search
 CLIP_DOWNLOAD_TIMEOUT = 45  # seconds per clip download
 MAX_CLIP_BYTES = 60 * 1024 * 1024
 MAX_FOOTAGE_CLIPS = 4
@@ -80,7 +89,7 @@ BACKGROUNDS = {
 }
 DEFAULT_VOICE = "en-US-AriaNeural"
 
-app = FastAPI(title="Jalali Editor Backend", version="7.0.0")
+app = FastAPI(title="Jalali Editor Backend", version="8.0.0")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
@@ -321,7 +330,7 @@ def pexels_search(query, api_key):
     req = urllib.request.Request(
         f"{PEXELS_SEARCH_URL}?{params}",
         headers={"Authorization": api_key,
-                 "User-Agent": "JalaliEditorBackend/7"})
+                 "User-Agent": "JalaliEditorBackend/8"})
     with urllib.request.urlopen(req, timeout=PEXELS_TIMEOUT) as resp:
         data = json.loads(resp.read().decode("utf-8", "replace"))
     videos = data.get("videos") if isinstance(data, dict) else None
@@ -349,23 +358,133 @@ def pick_video_file(video):
     return sorted(files, key=score)[0]
 
 
-def valid_pexels_file_url(url):
-    """Only https URLs on Pexels' own file hosts may be downloaded."""
+def _valid_provider_file_url(url, domain):
+    """Only https URLs on the provider's own hosts may be downloaded."""
     try:
         parts = urllib.parse.urlparse(url or "")
     except ValueError:
         return False
     host = (parts.hostname or "").lower()
     return (parts.scheme == "https"
-            and (host == "pexels.com" or host.endswith(".pexels.com")))
+            and (host == domain or host.endswith("." + domain)))
 
 
-def download_clip(url, dest):
-    """Stream a Pexels clip to dest with size/time limits. Returns bytes."""
-    if not valid_pexels_file_url(url):
-        raise ValueError("not a Pexels file URL")
+def valid_pexels_file_url(url):
+    """Only https URLs on Pexels' own file hosts may be downloaded."""
+    return _valid_provider_file_url(url, "pexels.com")
+
+
+def valid_pixabay_file_url(url):
+    """Only https URLs on Pixabay's own hosts (cdn.pixabay.com etc.)."""
+    return _valid_provider_file_url(url, "pixabay.com")
+
+
+def pixabay_search(query, api_key):
+    """One Pixabay Videos search. Returns list of hit dicts (may be []).
+
+    Pixabay's API design takes the key as a query parameter. Callers
+    must never put the request URL in logs or error messages.
+    """
+    params = urllib.parse.urlencode({
+        "key": api_key, "q": query, "per_page": 15,
+        "safesearch": "true",
+    })
     req = urllib.request.Request(
-        url, headers={"User-Agent": "JalaliEditorBackend/7"})
+        f"{PIXABAY_SEARCH_URL}?{params}",
+        headers={"User-Agent": "JalaliEditorBackend/8"})
+    with urllib.request.urlopen(req, timeout=PIXABAY_TIMEOUT) as resp:
+        data = json.loads(resp.read().decode("utf-8", "replace"))
+    hits = data.get("hits") if isinstance(data, dict) else None
+    return hits if isinstance(hits, list) else []
+
+
+def pick_pixabay_file(hit):
+    """Best Pixabay variant for the 720x1280 crop-fill render.
+
+    Pixabay is mostly landscape, so sharpness after cropping is set by
+    height: a 1280x720 clip crops far sharper than a 640x360 one.
+    Prefer the smallest variant that is already sharp enough
+    (quality >= 0.55, i.e. about 720p landscape or 400px-wide
+    portrait); if none is, take the sharpest available.
+    """
+    videos = hit.get("videos") if isinstance(hit, dict) else None
+    if not isinstance(videos, dict):
+        return None
+    files = [f for f in videos.values()
+             if isinstance(f, dict) and f.get("url")]
+    if not files:
+        return None
+
+    def quality(f):
+        w, h = int(f.get("width") or 0), int(f.get("height") or 0)
+        return min(w / 720.0, h / 1280.0) if w and h else 0.0
+
+    sharp = [f for f in files if quality(f) >= 0.55]
+    if sharp:
+        return sorted(sharp,
+                      key=lambda f: (int(f.get("size") or 0),
+                                     quality(f)))[0]
+    return sorted(files, key=quality)[-1]
+
+
+def _pexels_items(query, api_key):
+    """Normalised Pexels results: id/link/creator/page_url dicts."""
+    items = []
+    for video in pexels_search(query, api_key):
+        if not isinstance(video, dict):
+            continue
+        vfile = pick_video_file(video)
+        if not vfile or not valid_pexels_file_url(vfile["link"]):
+            continue
+        user = video.get("user") or {}
+        items.append({
+            "id": video.get("id"),
+            "link": vfile["link"],
+            "creator": user.get("name") or "Pexels creator",
+            "creator_url": user.get("url") or "",
+            "page_url": video.get("url") or "",
+        })
+    return items
+
+
+def _pixabay_items(query, api_key):
+    """Normalised Pixabay results: id/link/creator/page_url dicts."""
+    items = []
+    for hit in pixabay_search(query, api_key):
+        if not isinstance(hit, dict):
+            continue
+        vfile = pick_pixabay_file(hit)
+        if not vfile or not valid_pixabay_file_url(vfile["url"]):
+            continue
+        user = str(hit.get("user") or "").strip()
+        user_id = str(hit.get("user_id") or "").strip()
+        creator_url = ""
+        if re.fullmatch(r"[A-Za-z0-9_-]+", user) and user_id.isdigit():
+            creator_url = f"https://pixabay.com/users/{user}-{user_id}/"
+        page_url = hit.get("pageURL") or ""
+        if not valid_pixabay_file_url(page_url):
+            page_url = ""
+        items.append({
+            "id": hit.get("id"),
+            "link": vfile["url"],
+            "creator": user or "Pixabay creator",
+            "creator_url": creator_url,
+            "page_url": page_url,
+        })
+    return items
+
+
+def download_clip(url, dest, source="Pexels"):
+    """Stream a footage clip to dest with size/time limits. Returns bytes.
+
+    Only the named provider's own https hosts are allowed.
+    """
+    valid = (valid_pixabay_file_url if source == "Pixabay"
+             else valid_pexels_file_url)
+    if not valid(url):
+        raise ValueError(f"not a {source} file URL")
+    req = urllib.request.Request(
+        url, headers={"User-Agent": "JalaliEditorBackend/8"})
     total = 0
     with urllib.request.urlopen(req, timeout=CLIP_DOWNLOAD_TIMEOUT) as resp:
         ctype = (resp.headers.get("Content-Type") or "").lower()
@@ -386,12 +505,77 @@ def download_clip(url, dest):
     return total
 
 
-def fetch_footage(scenes, title, api_key, work):
-    """Search + download 2-4 portrait clips for the script.
+def _fetch_from_provider(source, items_fn, api_key, queries, wanted, work):
+    """Search + download clips from one provider.
 
-    Returns (clips, sources, status): clips = local Paths, sources =
-    credit dicts. On any failure clips is [] and status explains why,
-    so the caller can fall back to the gradient background honestly.
+    Returns (clips, sources, status) like fetch_footage. Error text
+    never includes request URLs, so a query-string key cannot leak.
+    """
+    picked, used_ids = [], set()
+    try:
+        for query in queries[:MAX_FOOTAGE_CLIPS]:
+            for item in items_fn(query, api_key):
+                if item["id"] in used_ids:
+                    continue
+                used_ids.add(item["id"])
+                picked.append((query, item))
+                break
+            if len(picked) >= wanted:
+                break
+        if len(picked) < min(2, wanted):
+            # Top up from the first query with different clips.
+            for item in items_fn(queries[0], api_key):
+                if len(picked) >= wanted:
+                    break
+                if item["id"] in used_ids:
+                    continue
+                used_ids.add(item["id"])
+                picked.append((queries[0], item))
+    except urllib.error.HTTPError as exc:
+        if exc.code in (401, 403):
+            hint = ("check key in Settings" if source == "Pexels"
+                    else "check PIXABAY_API_KEY in Render Environment")
+            return [], [], f"error: {source} key rejected ({hint})"
+        return [], [], f"error: {source} search failed (HTTP {exc.code})"
+    except Exception as exc:
+        return [], [], f"error: {source} search failed ({type(exc).__name__})"
+
+    if not picked:
+        return [], [], (f"no_results: {source} found no footage for "
+                        f"'{queries[0]}' — try simpler words")
+
+    clips, sources = [], []
+    for i, (query, item) in enumerate(picked):
+        dest = work / f"footage-{i}.mp4"
+        try:
+            download_clip(item["link"], dest, source=source)
+        except Exception:
+            continue  # one bad clip must not kill the whole video
+        clips.append(dest)
+        sources.append({
+            "source": source,
+            "query": query,
+            "page_url": item["page_url"],
+            "creator": item["creator"],
+            "creator_url": item["creator_url"],
+        })
+    if not clips:
+        return [], [], f"error: {source} footage clips could not be downloaded"
+    status = (f"used: {len(clips)} real {source} clip(s) for "
+              f"'{queries[0]}'")
+    return clips, sources, status
+
+
+def fetch_footage(scenes, title, api_key, work, pixabay_key=""):
+    """Search + download 2-4 clips for the script.
+
+    Provider order: Pexels first if a Pexels key exists (env or
+    request); on rejection / no results / download failure, fall back
+    to Pixabay if a Pixabay key is set. Only Pixabay key -> Pixabay
+    directly. Returns (clips, sources, status): clips = local Paths,
+    sources = credit dicts naming the provider. On any failure clips
+    is [] and status explains why, so the caller can fall back to the
+    gradient background honestly.
     """
     queries = []
     for scene in scenes:
@@ -408,65 +592,27 @@ def fetch_footage(scenes, title, api_key, work):
     # One clip per distinct scene query (max 4); a single-scene script
     # gets up to 3 clips of the same subject so footage keeps moving.
     wanted = MAX_FOOTAGE_CLIPS if len(queries) > 1 else 3
-    picked, used_ids = [], set()
-    try:
-        for query in queries[:MAX_FOOTAGE_CLIPS]:
-            for video in pexels_search(query, api_key):
-                vid = video.get("id")
-                if vid in used_ids:
-                    continue
-                vfile = pick_video_file(video)
-                if not vfile or not valid_pexels_file_url(vfile["link"]):
-                    continue
-                used_ids.add(vid)
-                picked.append((query, video, vfile))
-                break
-            if len(picked) >= wanted:
-                break
-        if len(picked) < min(2, wanted):
-            # Top up from the first query with different clips.
-            for video in pexels_search(queries[0], api_key):
-                if len(picked) >= wanted:
-                    break
-                vid = video.get("id")
-                if vid in used_ids:
-                    continue
-                vfile = pick_video_file(video)
-                if not vfile or not valid_pexels_file_url(vfile["link"]):
-                    continue
-                used_ids.add(vid)
-                picked.append((queries[0], video, vfile))
-    except urllib.error.HTTPError as exc:
-        if exc.code in (401, 403):
-            return [], [], "error: Pexels key rejected (check key in Settings)"
-        return [], [], f"error: Pexels search failed (HTTP {exc.code})"
-    except Exception as exc:
-        return [], [], f"error: Pexels search failed ({type(exc).__name__})"
+    attempts = []
+    if api_key:
+        attempts.append(("Pexels", _pexels_items, api_key))
+    if pixabay_key:
+        attempts.append(("Pixabay", _pixabay_items, pixabay_key))
+    if not attempts:
+        return [], [], "no_key: no footage API key"
 
-    if not picked:
-        return [], [], (f"no_results: Pexels found no portrait footage for "
-                        f"'{queries[0]}' — try simpler words")
-
-    clips, sources = [], []
-    for i, (query, video, vfile) in enumerate(picked):
-        dest = work / f"footage-{i}.mp4"
-        try:
-            download_clip(vfile["link"], dest)
-        except Exception:
-            continue  # one bad clip must not kill the whole video
-        clips.append(dest)
-        user = video.get("user") or {}
-        sources.append({
-            "query": query,
-            "page_url": video.get("url") or "",
-            "creator": user.get("name") or "Pexels creator",
-            "creator_url": user.get("url") or "",
-        })
-    if not clips:
-        return [], [], "error: footage clips could not be downloaded"
-    status = (f"used: {len(clips)} real Pexels clip(s) for "
-              f"'{queries[0]}'")
-    return clips, sources, status
+    failures = []
+    for source, items_fn, key in attempts:
+        clips, sources, status = _fetch_from_provider(
+            source, items_fn, key, queries, wanted, work)
+        if clips:
+            return clips, sources, status
+        failures.append(status)
+    if len(failures) == 1:
+        return [], [], failures[0]
+    # Both providers failed: say so plainly, keep the first prefix.
+    prefix, _, _ = failures[0].partition(":")
+    details = "; ".join(f.partition(": ")[2] or f for f in failures)
+    return [], [], f"{prefix}: {details}"
 
 
 def caption_overlay_png(scene, title, idx, count):
@@ -550,17 +696,20 @@ def health():
     return {
         "ok": True,
         "service": "jalali-editor-backend",
-        "version": "7.0.0",
+        "version": "8.0.0",
         "ffmpeg": shutil.which("ffmpeg") is not None,
         "edge_tts_installed": voice_ready,
         "keys_present": {  # booleans only — never the values
             "gemini": bool(os.environ.get("GEMINI_API_KEY")),
             "openai": bool(os.environ.get("OPENAI_API_KEY")),
             "pexels": bool(os.environ.get("PEXELS_API_KEY")),
+            "pixabay": bool(os.environ.get("PIXABAY_API_KEY")),
         },
-        "footage": ("real Pexels footage when a key is available "
-                    "(server env or sent by the app); gradient fallback "
-                    "with footage_status otherwise"),
+        "footage": ("real footage: Pexels first when a Pexels key is "
+                    "available (server env or sent by the app), Pixabay "
+                    "fallback (or direct) when PIXABAY_API_KEY is set "
+                    "on the server; gradient fallback with "
+                    "footage_status otherwise"),
     }
 
 
@@ -602,14 +751,19 @@ def text_to_video(req: TextToVideoRequest):
         if want_footage:
             api_key = (req.pexels_api_key.strip()
                        or os.environ.get("PEXELS_API_KEY", "").strip())
-            if not api_key:
+            pixabay_key = os.environ.get("PIXABAY_API_KEY", "").strip()
+            if not api_key and not pixabay_key:
                 footage_status = (
-                    "no_key: no Pexels API key — colour background used. "
-                    "Add your free key in app Settings (pexels.com/api) "
-                    "for real footage.")
+                    "no_key: no footage API key — colour background "
+                    "used. Pexels new API keys are currently paused; "
+                    "get a free Pixabay key (sign up free at "
+                    "pixabay.com, key shown at pixabay.com/api/docs) "
+                    "and put PIXABAY_API_KEY in Render Environment, or "
+                    "paste an existing Pexels key in app Settings.")
             else:
                 clips, footage_sources, footage_status = fetch_footage(
-                    scenes, req.title, api_key, work)
+                    scenes, req.title, api_key, work,
+                    pixabay_key=pixabay_key)
                 if clips:
                     out_name = f"jalali-text-video-{uuid.uuid4().hex[:8]}.mp4"
                     out_path = OUTPUT_DIR / out_name

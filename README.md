@@ -4,6 +4,19 @@ A free photo, video, voice-effects, text-to-video and photo-to-video editor that
 **Everything stays on your device** by default — no upload, no account.
 Optional backend (below) renders real MP4s on **your own** server.
 
+## v10 Pixabay real-footage fallback
+Pexels has paused issuing new API keys, so real footage now also works
+with a **free Pixabay key**: sign up free at **pixabay.com**, open
+**pixabay.com/api/docs** (your key is shown there), and put it in
+**Render → Environment** as `PIXABAY_API_KEY` — never send it in chat.
+Backend order: Pexels first if a Pexels key exists (old key in app
+Settings ⚙️ or `PEXELS_API_KEY` in Render), automatic Pixabay fallback
+if Pexels is rejected / finds nothing / downloads fail, Pixabay direct
+if it is the only key. Settings ⚙️ explains the steps in plain words,
+the connection check says **Real footage ready** when either key is
+present, and clip credits name the actual source (Pixabay or Pexels).
+No key at all = colour background, with the status saying why.
+
 ## v9 Render backend pre-connected
 The app now defaults to the owner's Render backend
 **https://jalali-edit.onrender.com** — Settings ⚙️ shows it already
@@ -128,9 +141,9 @@ It then opens like a normal app and works offline after the first load.
 
 ## Files
 - `index.html` — the app screens
-- `styles-v9.css` — design
-- `app-v9.js` — all editor logic
+- `styles-v10.css` — design
+- `app-v10.js` — all editor logic
 - `backend/` — optional real-rendering server (FastAPI + ffmpeg)
 - `manifest.webmanifest`, `sw.js`, `icon-v4.svg` — installable PWA
 
-Version: **v9**
+Version: **v10**

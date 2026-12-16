@@ -8,13 +8,13 @@
 <title>Jalali Editor</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-v4.svg" type="image/svg+xml">
-<link rel="stylesheet" href="styles-v9.css">
+<link rel="stylesheet" href="styles-v10.css">
 </head>
 <body>
 <header class="topbar">
   <button id="backBtn" class="icon-btn hidden" aria-label="Back">‹</button>
   <div class="brand"><img class="logo" src="icon-v4.svg" alt="Jalali Editor logo"><div><strong>Jalali Editor</strong><small>Photo • Video • Voice • AI Video</small></div></div>
-  <span class="version">v9</span>
+  <span class="version">v10</span>
   <button id="settingsBtn" class="icon-btn gear" aria-label="Settings">⚙️</button>
 </header>
 
@@ -50,7 +50,7 @@
   <h1 class="settings-title">⚙️ Settings</h1>
   <div class="panel">
     <h2>Jalali Editor</h2>
-    <p class="muted">Version <b>v9</b> • Photo • Video • Voice • Text to Video • Photo to Video<br>Render backend is pre-connected below — you can change it anytime.</p>
+    <p class="muted">Version <b>v10</b> • Photo • Video • Voice • Text to Video • Photo to Video<br>Render backend is pre-connected below — you can change it anytime.</p>
     <button id="installBtn" class="btn ghost hidden">📲 Install app on home screen</button>
   </div>
   <div class="panel">
@@ -59,10 +59,15 @@
     <input type="url" id="backendUrl" class="text-input" placeholder="https://jalali-edit.onrender.com" autocomplete="off" autocapitalize="none" spellcheck="false">
     <button id="backendTestBtn" class="btn primary wide">🔌 Test connection</button>
     <p class="status" id="backendStatus">✅ Pre-connected: https://jalali-edit.onrender.com — checking connection…</p>
-    <h2>🎞️ Real footage (Pexels)</h2>
-    <p class="muted">For Text to Video with <b>real video footage</b> (birds, jungle, ocean…) instead of colour background. Get a <b>free</b> API key from <b>pexels.com/api</b>, paste it here. Key is saved on this phone only and sent only to <b>your own backend</b> above when you tap “Make with backend”. Without a key, backend uses colour background and tells you.</p>
-    <input type="password" id="pexelsKey" class="text-input" placeholder="Pexels API key (free)" autocomplete="off" autocapitalize="none" spellcheck="false">
-    <p class="status" id="pexelsKeyStatus">No Pexels key saved — Text to Video backend will use colour background.</p>
+    <h2>🎞️ Real footage (Pixabay free key recommended)</h2>
+    <p class="muted">For Text to Video with <b>real video footage</b> (birds, jungle, ocean…) instead of colour background. <b>Pexels has paused giving new API keys</b>, so use <b>Pixabay</b> instead — free and instant:<br>
+    <b>1.</b> Sign up free at <b>pixabay.com</b>.<br>
+    <b>2.</b> Open <b>pixabay.com/api/docs</b> — your free key is shown on that page. Copy it.<br>
+    <b>3.</b> In <b>Render</b> → your backend service → <b>Environment</b>, add <b>PIXABAY_API_KEY</b> with that key as the value, save and let it redeploy.<br>
+    ⚠️ Never send the Pixabay key in chat and do not paste it in this app — it belongs only in Render Environment. Backend then finds real Pixabay clips automatically. Without any key, backend uses colour background and tells you.</p>
+    <p class="muted">Already have an <b>old Pexels key</b>? You can still paste it here — saved on this phone only, sent only to <b>your own backend</b> above when you tap “Make with backend”. Backend tries Pexels first, then Pixabay if Pexels fails.</p>
+    <input type="password" id="pexelsKey" class="text-input" placeholder="Old Pexels API key (only if you already have one)" autocomplete="off" autocapitalize="none" spellcheck="false">
+    <p class="status" id="pexelsKeyStatus">No Pexels key saved on this phone — real footage can still work if PIXABAY_API_KEY is set in Render Environment; otherwise colour background.</p>
   </div>
   <div class="panel">
     <h2>Recent projects</h2>
@@ -80,7 +85,7 @@
     </ol>
     <p class="muted"><b>Text to Video:</b> write one scene per line, pick background + voice, Play preview, then Export. Browser voice speaks in preview but cannot be recorded into export — add a recorded/uploaded audio file in Voice tab if you want sound inside exported video.</p>
     <p class="muted"><b>Photo to Video:</b> add photos, choose motion + transition, add music file if you like, Export.</p>
-    <p class="muted">Text/Photo to Video idea inspired by the ShortGPT concept — original implementation. Browser export needs no keys and uploads nothing. <b>Make with backend</b> (Export tab) sends your script/photos to <b>your own</b> backend server above and downloads a real MP4 with voice inside. With <b>Real footage</b> ON + free Pexels key above, backend puts real Pexels clips behind your captions; without a key it uses colour background and says so in the status.</p>
+    <p class="muted">Text/Photo to Video idea inspired by the ShortGPT concept — original implementation. Browser export needs no keys and uploads nothing. <b>Make with backend</b> (Export tab) sends your script/photos to <b>your own</b> backend server above and downloads a real MP4 with voice inside. With <b>Real footage</b> ON + free Pixabay key in Render Environment (or an old Pexels key above), backend puts real clips behind your captions; without any key it uses colour background and says so in the status.</p>
     <p class="muted">Video export records in real time (30-second clip ≈ 30 seconds), WebM or MP4 as your browser supports.</p>
   </div>
 </section>
@@ -335,7 +340,7 @@
         <button class="chip" data-mode="manual">✋ My scene time</button>
       </div>
       <label class="slider-row"><span>Seconds / scene</span><input type="range" id="tvSeconds" min="2" max="8" step="0.5" value="3"><b id="tvSecondsVal">3s</b></label>
-      <label class="toggle-row"><span>🎞️ Real footage (Pexels)<small>Backend finds real clips for your words, e.g. birds + jungle. Needs free Pexels key in Settings ⚙️. Off = colour background.</small></span><input type="checkbox" id="tvFootage" checked></label>
+      <label class="toggle-row"><span>🎞️ Real footage (Pixabay / Pexels)<small>Backend finds real clips for your words, e.g. birds + jungle. Needs free Pixabay key in Render Environment (Settings ⚙️ explains) or an old Pexels key. Off = colour background.</small></span><input type="checkbox" id="tvFootage" checked></label>
       <button class="btn wide" id="tvSample">✨ Try sample script</button>
       <p class="hint" id="tvSceneInfo"></p>
     </div>
@@ -491,6 +496,6 @@
 
 <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 <div id="busyOverlay" class="busy hidden" role="status" aria-live="polite"><div class="busy-card"><span class="spinner" aria-hidden="true"></span><p id="busyText">Working…</p></div></div>
-<script src="app-v9.js"></script>
+<script src="app-v10.js"></script>
 </body>
 </html>
