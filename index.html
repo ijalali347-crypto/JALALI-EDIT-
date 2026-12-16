@@ -7,14 +7,15 @@
 <meta name="description" content="Jalali Editor — photo, video and voice editor. Everything stays on your phone.">
 <title>Jalali Editor</title>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="styles-v3.css">
+<link rel="icon" href="icon-v4.svg" type="image/svg+xml">
+<link rel="stylesheet" href="styles-v4.css">
 </head>
 <body>
 <header class="topbar">
   <button id="backBtn" class="icon-btn hidden" aria-label="Back">‹</button>
-  <div class="brand"><img class="logo" src="icon.svg" alt="Jalali Editor logo"><div><strong>Jalali Editor</strong><small>Photo • Video • Voice</small></div></div>
-  <span class="version">v3</span>
+  <div class="brand"><img class="logo" src="icon-v4.svg" alt="Jalali Editor logo"><div><strong>Jalali Editor</strong><small>Photo • Video • Voice</small></div></div>
+  <span class="version">v4</span>
+  <button id="settingsBtn" class="icon-btn gear" aria-label="Settings">⚙️</button>
 </header>
 
 <main>
@@ -30,10 +31,20 @@
     <button class="big-card video-card" data-open="video"><span class="card-icon">🎬</span><strong>Video</strong><small>Trim, speed, filters, text</small></button>
     <button class="big-card voice-card" data-open="voice"><span class="card-icon">🎙️</span><strong>Voice</strong><small>Chipmunk, deep, robot, echo</small></button>
   </div>
+</section>
+<!-- SETTINGS -->
+<section id="screen-settings" class="screen settings-screen">
+  <h1 class="settings-title">⚙️ Settings</h1>
+  <div class="panel">
+    <h2>Jalali Editor</h2>
+    <p class="muted">Version <b>v4</b> • Photo • Video • Voice<br>Everything stays on your phone.</p>
+    <button id="installBtn" class="btn ghost hidden">📲 Install app on home screen</button>
+  </div>
   <div class="panel">
     <h2>Recent projects</h2>
     <p class="muted" id="recentNote">Nothing yet. Projects you open are remembered on this phone only (name and time — never the file itself).</p>
     <ul id="recentList" class="recent"></ul>
+    <button id="clearRecentBtn" class="btn ghost">🗑️ Clear recent projects</button>
   </div>
   <div class="panel help">
     <h2>How to use — simple</h2>
@@ -44,9 +55,9 @@
       <li>Tap <b>Export</b>. Finished file downloads to your phone.</li>
     </ol>
     <p class="muted">Video export records in real time (30-second clip ≈ 30 seconds), WebM or MP4 as your browser supports.</p>
-    <button id="installBtn" class="btn ghost hidden">📲 Install app on home screen</button>
   </div>
 </section>
+
 
 <!-- PHOTO -->
 <section id="screen-photo" class="screen editor">
@@ -246,6 +257,6 @@
 </main>
 
 <div id="toast" class="toast hidden"></div>
-<script src="app-v3.js"></script>
+<script src="app-v4.js"></script>
 </body>
 </html>

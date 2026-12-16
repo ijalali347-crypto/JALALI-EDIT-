@@ -3,6 +3,12 @@
 A free photo, video and voice-effects editor that runs in the phone browser.
 **Everything stays on your device** — no upload, no account, no server.
 
+## v4 settings
+Clean home screen: logo, New project and Photo/Video/Voice cards only.
+Recent projects, the simple How to use guide, version, install button and
+clear-recents now live in **Settings** (gear ⚙️ top-right). New sky logo
+ships as `icon-v4.svg` so phones drop the old cached logo.
+
 ## v3 design
 New sky-blue logo and sky colour design: sky gradient home, light airy
 bottom sheet with sky active tabs, and a dark preview frame so photo and
@@ -47,8 +53,8 @@ It then opens like a normal app and works offline after the first load.
 
 ## Files
 - `index.html` — the app screens
-- `styles-v3.css` — design
-- `app-v3.js` — all editor logic
-- `manifest.webmanifest`, `sw.js`, `icon.svg` — installable PWA
+- `styles-v4.css` — design
+- `app-v4.js` — all editor logic
+- `manifest.webmanifest`, `sw.js`, `icon-v4.svg` — installable PWA
 
-Version: **v3**
+Version: **v4**
