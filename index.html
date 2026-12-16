@@ -8,13 +8,13 @@
 <title>Jalali Editor</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-v4.svg" type="image/svg+xml">
-<link rel="stylesheet" href="styles-v5.css">
+<link rel="stylesheet" href="styles-v6.css">
 </head>
 <body>
 <header class="topbar">
   <button id="backBtn" class="icon-btn hidden" aria-label="Back">‹</button>
   <div class="brand"><img class="logo" src="icon-v4.svg" alt="Jalali Editor logo"><div><strong>Jalali Editor</strong><small>Photo • Video • Voice • AI Video</small></div></div>
-  <span class="version">v5</span>
+  <span class="version">v6</span>
   <button id="settingsBtn" class="icon-btn gear" aria-label="Settings">⚙️</button>
 </header>
 
@@ -41,8 +41,15 @@
   <h1 class="settings-title">⚙️ Settings</h1>
   <div class="panel">
     <h2>Jalali Editor</h2>
-    <p class="muted">Version <b>v5</b> • Photo • Video • Voice • Text to Video • Photo to Video<br>Everything stays on your phone.</p>
+    <p class="muted">Version <b>v6</b> • Photo • Video • Voice • Text to Video • Photo to Video<br>Everything stays on your phone, unless you connect your backend below.</p>
     <button id="installBtn" class="btn ghost hidden">📲 Install app on home screen</button>
+  </div>
+  <div class="panel">
+    <h2>🖥️ Backend server (real rendering)</h2>
+    <p class="muted">Optional. Connect your Jalali Editor backend for real MP4 rendering with voice inside the video. Free test: run the backend on a computer (see <b>backend/README.md</b> in the repo), then paste its address here. Leave empty to keep everything on this phone.</p>
+    <input type="url" id="backendUrl" class="text-input" placeholder="https://your-backend.example.com" autocomplete="off" autocapitalize="none" spellcheck="false">
+    <button id="backendTestBtn" class="btn primary wide">🔌 Test connection</button>
+    <p class="status" id="backendStatus">No backend connected yet.</p>
   </div>
   <div class="panel">
     <h2>Recent projects</h2>
@@ -60,7 +67,7 @@
     </ol>
     <p class="muted"><b>Text to Video:</b> write one scene per line, pick background + voice, Play preview, then Export. Browser voice speaks in preview but cannot be recorded into export — add a recorded/uploaded audio file in Voice tab if you want sound inside exported video.</p>
     <p class="muted"><b>Photo to Video:</b> add photos, choose motion + transition, add music file if you like, Export.</p>
-    <p class="muted">Text/Photo to Video idea inspired by the ShortGPT concept — original browser-only implementation, no API keys, nothing uploaded.</p>
+    <p class="muted">Text/Photo to Video idea inspired by the ShortGPT concept — original implementation. Browser export needs no keys and uploads nothing. <b>Make with backend</b> (Export tab) sends your script/photos to <b>your own</b> backend server above and downloads a real MP4 with voice inside.</p>
     <p class="muted">Video export records in real time (30-second clip ≈ 30 seconds), WebM or MP4 as your browser supports.</p>
   </div>
 </section>
@@ -322,7 +329,8 @@
     </div>
     <div id="t-export" class="tab-panel">
       <button class="btn gold wide" id="tvExport">⬇ Export text video (9:16)</button>
-      <p class="status" id="tvStatus">Export records in real time. Keep page open.</p>
+      <button class="btn primary wide" id="tvBackendBtn">🖥️ Make with backend (real MP4 + voice)</button>
+      <p class="status" id="tvStatus">Export records in real time. Keep page open. Backend makes a real MP4 with voice inside — set Backend URL in Settings ⚙️ first.</p>
       <div class="progress hidden" id="tvProgressWrap"><div id="tvProgress"></div></div>
     </div>
   </div>
@@ -388,7 +396,8 @@
     </div>
     <div id="pv-export" class="tab-panel">
       <button class="btn gold wide" id="pvExport">⬇ Export photo video</button>
-      <p class="status" id="pvStatus">Export records in real time. Keep page open.</p>
+      <button class="btn primary wide" id="pvBackendBtn">🖥️ Make with backend (real MP4)</button>
+      <p class="status" id="pvStatus">Export records in real time. Keep page open. Backend renders a real MP4 on your server — set Backend URL in Settings ⚙️ first.</p>
       <div class="progress hidden" id="pvProgressWrap"><div id="pvProgress"></div></div>
     </div>
   </div>
@@ -403,6 +412,6 @@
 </main>
 
 <div id="toast" class="toast hidden"></div>
-<script src="app-v5.js"></script>
+<script src="app-v6.js"></script>
 </body>
 </html>

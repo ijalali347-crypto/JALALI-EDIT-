@@ -1,7 +1,20 @@
 # Jalali Editor 🎬🖼️🎙️✍️
 
 A free photo, video, voice-effects, text-to-video and photo-to-video editor that runs in the phone browser.
-**Everything stays on your device** — no upload, no account, no server.
+**Everything stays on your device** by default — no upload, no account.
+Optional v6 backend (below) renders real MP4s on **your own** server.
+
+## v6 real backend (free test)
+New `backend/` folder: Python FastAPI + Pillow + ffmpeg server for real
+**Text to Video** (720×1280 MP4, burned captions, edge-tts voice *inside*
+the video) and **Photo to Video** (zoom/pan slideshow MP4). Free test:
+run it on any computer, **no paid server, no API keys required** —
+see `backend/README.md`. In the app: **Settings ⚙️ → Backend URL** →
+paste server address → **Test connection**, then use
+**🖥️ Make with backend** in the Text/Photo to Video Export tabs.
+No backend connected = everything still works in the browser as before.
+Deploy later on Hugging Face PRO (~$9/month) or Render; optional
+Gemini/OpenAI/Pexels keys are read if present but not used yet (stub).
 
 ## v5 text to video + photo to video
 New home cards: **Text to Video** and **Photo to Video** (idea inspired by
@@ -71,8 +84,9 @@ It then opens like a normal app and works offline after the first load.
 
 ## Files
 - `index.html` — the app screens
-- `styles-v5.css` — design
-- `app-v5.js` — all editor logic
+- `styles-v6.css` — design
+- `app-v6.js` — all editor logic
+- `backend/` — optional real-rendering server (FastAPI + ffmpeg)
 - `manifest.webmanifest`, `sw.js`, `icon-v4.svg` — installable PWA
 
-Version: **v5**
+Version: **v6**
