@@ -3,6 +3,12 @@
 A free photo, video and voice-effects editor that runs in the phone browser.
 **Everything stays on your device** — no upload, no account, no server.
 
+## v2 design
+Preview stays pinned on top while you edit — it never scrolls away.
+Tools are in a bottom sheet with a tab bar (Filters / Adjust / Crop / Text /
+Stickers / Draw / Frame), filter thumbnails update the photo live, and the
+home screen has a big **New project** button. Same features as v1, new layout.
+
 ## What it does
 
 ### 🖼️ Photo Editor
@@ -38,8 +44,8 @@ It then opens like a normal app and works offline after the first load.
 
 ## Files
 - `index.html` — the app screens
-- `styles-v1.css` — design
-- `app-v1.js` — all editor logic
+- `styles-v2.css` — design
+- `app-v2.js` — all editor logic
 - `manifest.webmanifest`, `sw.js`, `icon.svg` — installable PWA
 
-Version: **v1**
+Version: **v2**

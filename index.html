@@ -3,18 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0b0b12">
+<meta name="theme-color" content="#0a0a0f">
 <meta name="description" content="Jalali Editor — photo, video and voice editor. Everything stays on your phone.">
 <title>Jalali Editor</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="styles-v1.css">
+<link rel="stylesheet" href="styles-v2.css">
 </head>
 <body>
 <header class="topbar">
   <button id="backBtn" class="icon-btn hidden" aria-label="Back">‹</button>
   <div class="brand"><span class="logo">J</span><div><strong>Jalali Editor</strong><small>Photo • Video • Voice</small></div></div>
-  <span class="version">v1</span>
+  <span class="version">v2</span>
 </header>
 
 <main>
@@ -24,10 +24,11 @@
     <h1>Create anything.<br><span>Right on your phone.</span></h1>
     <p>No upload. No account. Your files stay on your device.</p>
   </div>
-  <div class="cards">
-    <button class="big-card photo-card" data-open="photo"><span class="card-icon">🖼️</span><strong>Photo Editor</strong><small>Filters, crop, text, draw, stickers</small></button>
-    <button class="big-card video-card" data-open="video"><span class="card-icon">🎬</span><strong>Video Editor</strong><small>Trim, speed, filters, text, export</small></button>
-    <button class="big-card voice-card" data-open="voice"><span class="card-icon">🎙️</span><strong>Voice Effects</strong><small>Record, chipmunk, deep, robot, echo</small></button>
+  <button id="newProjectBtn" class="new-project"><span class="plus">＋</span> New project</button>
+  <div class="cards" id="projectCards">
+    <button class="big-card photo-card" data-open="photo"><span class="card-icon">🖼️</span><strong>Photo</strong><small>Filters, crop, text, draw</small></button>
+    <button class="big-card video-card" data-open="video"><span class="card-icon">🎬</span><strong>Video</strong><small>Trim, speed, filters, text</small></button>
+    <button class="big-card voice-card" data-open="voice"><span class="card-icon">🎙️</span><strong>Voice</strong><small>Chipmunk, deep, robot, echo</small></button>
   </div>
   <div class="panel">
     <h2>Recent projects</h2>
@@ -37,173 +38,214 @@
   <div class="panel help">
     <h2>How to use — simple</h2>
     <ol>
-      <li>Tap <b>Photo</b>, <b>Video</b> or <b>Voice</b>.</li>
-      <li>Open your file, or record your voice.</li>
-      <li>Change it with the big buttons and sliders.</li>
-      <li>Tap <b>Export / Save</b>. The finished file downloads to your phone.</li>
+      <li>Tap <b>New project</b>, choose Photo, Video or Voice.</li>
+      <li>Your file stays big on top — it never moves while you edit.</li>
+      <li>Tools are at the bottom. Tap a tool, change it, see result same time.</li>
+      <li>Tap <b>Export</b>. Finished file downloads to your phone.</li>
     </ol>
-    <p class="muted">Video export records in real time (a 30-second clip takes about 30 seconds) and saves as WebM or MP4, whichever your phone browser supports. If export is not supported, the app will tell you clearly.</p>
+    <p class="muted">Video export records in real time (30-second clip ≈ 30 seconds), WebM or MP4 as your browser supports.</p>
     <button id="installBtn" class="btn ghost hidden">📲 Install app on home screen</button>
   </div>
 </section>
 
 <!-- PHOTO -->
-<section id="screen-photo" class="screen">
-  <div class="stage"><canvas id="photoCanvas" width="720" height="720"></canvas>
+<section id="screen-photo" class="screen editor">
+  <div class="preview" id="photoStage">
+    <canvas id="photoCanvas" width="720" height="720"></canvas>
     <div id="photoEmpty" class="empty">🖼️<p>Open a photo to start</p></div>
-  </div>
-  <div class="toolbar">
-    <label class="btn primary">📂 Open photo<input type="file" id="photoInput" accept="image/*" hidden></label>
-    <button class="btn" id="photoUndo">↩ Undo</button>
-    <button class="btn" id="photoReset">Reset</button>
-    <button class="btn gold" id="photoExportPng">⬇ PNG</button>
-    <button class="btn gold" id="photoExportJpg">⬇ JPG</button>
-  </div>
-  <nav class="tabs" data-tabs="photo">
-    <button class="tab active" data-panel="p-filters">Filters</button>
-    <button class="tab" data-panel="p-crop">Crop</button>
-    <button class="tab" data-panel="p-text">Text</button>
-    <button class="tab" data-panel="p-draw">Draw</button>
-    <button class="tab" data-panel="p-sticker">Stickers</button>
-  </nav>
-
-  <div id="p-filters" class="tab-panel active">
-    <div class="chips" id="photoPresets"></div>
-    <div id="photoSliders"></div>
-  </div>
-  <div id="p-crop" class="tab-panel">
-    <p class="muted">Crop shape (centre crop):</p>
-    <div class="chips" id="cropChips">
-      <button class="chip active" data-crop="free">Free</button>
-      <button class="chip" data-crop="1:1">1:1 Square</button>
-      <button class="chip" data-crop="4:5">4:5 Post</button>
-      <button class="chip" data-crop="9:16">9:16 Reel</button>
-      <button class="chip" data-crop="16:9">16:9 Wide</button>
+    <div class="preview-actions left"><label class="mini-btn primary">📂 Open<input type="file" id="photoInput" accept="image/*" hidden></label></div>
+    <div class="preview-actions right">
+      <button class="mini-btn" id="photoUndo">↩ Undo</button>
+      <button class="mini-btn" id="photoReset">Reset</button>
+      <button class="mini-btn gold" id="photoExportPng">⬇ PNG</button>
+      <button class="mini-btn gold" id="photoExportJpg">JPG</button>
     </div>
-    <div class="row">
-      <button class="btn" id="rotateLeft">⟲ Rotate left</button>
-      <button class="btn" id="rotateRight">⟳ Rotate right</button>
-      <button class="btn" id="flipH">⇋ Flip</button>
+  </div>
+  <div class="sheet">
+    <div class="panels">
+      <div id="p-filters" class="tab-panel active">
+        <div class="filter-strip" id="photoPresets"></div>
+        <p class="hint">Tap a filter — photo changes same time, on top 👆</p>
+      </div>
+      <div id="p-adjust" class="tab-panel"><div id="photoSliders"></div></div>
+      <div id="p-crop" class="tab-panel">
+        <p class="muted">Crop shape (centre crop):</p>
+        <div class="chips" id="cropChips">
+          <button class="chip active" data-crop="free">Free</button>
+          <button class="chip" data-crop="1:1">1:1 Square</button>
+          <button class="chip" data-crop="4:5">4:5 Post</button>
+          <button class="chip" data-crop="9:16">9:16 Reel</button>
+          <button class="chip" data-crop="16:9">16:9 Wide</button>
+        </div>
+        <div class="row">
+          <button class="btn" id="rotateLeft">⟲ Rotate left</button>
+          <button class="btn" id="rotateRight">⟳ Rotate right</button>
+          <button class="btn" id="flipH">⇋ Flip</button>
+        </div>
+      </div>
+      <div id="p-text" class="tab-panel">
+        <input type="text" id="photoText" class="text-input" placeholder="Type your text…" maxlength="80">
+        <label class="slider-row"><span>Size</span><input type="range" id="photoTextSize" min="16" max="140" value="54"><b id="photoTextSizeVal">54</b></label>
+        <label class="slider-row"><span>Up / down</span><input type="range" id="photoTextY" min="5" max="95" value="85"><b id="photoTextYVal">85%</b></label>
+        <label class="color-row"><span>Text colour</span><input type="color" id="photoTextColor" value="#ffffff"></label>
+        <button class="btn primary wide" id="photoAddText">Add text to photo</button>
+        <p class="muted">You can add more than one text. Undo removes last change.</p>
+      </div>
+      <div id="p-sticker" class="tab-panel">
+        <p class="muted">Tap sticker to add. Tap photo to move last sticker.</p>
+        <div class="stickers" id="stickerGrid"></div>
+        <label class="slider-row"><span>Sticker size</span><input type="range" id="stickerSize" min="30" max="220" value="90"><b id="stickerSizeVal">90</b></label>
+      </div>
+      <div id="p-draw" class="tab-panel">
+        <label class="color-row"><span>Brush colour</span><input type="color" id="brushColor" value="#ff2d55"></label>
+        <label class="slider-row"><span>Brush size</span><input type="range" id="brushSize" min="2" max="40" value="8"><b id="brushSizeVal">8</b></label>
+        <button class="btn wide" id="brushToggle">✏️ Turn brush ON, then draw on photo</button>
+        <button class="btn wide" id="drawClear">Clear drawing</button>
+      </div>
+      <div id="p-frame" class="tab-panel">
+        <p class="muted">Frame / border:</p>
+        <div class="chips" id="frameChips">
+          <button class="chip active" data-frame="none">None</button>
+          <button class="chip" data-frame="#ffffff">White</button>
+          <button class="chip" data-frame="#111111">Black</button>
+          <button class="chip" data-frame="#f5c542">Gold</button>
+          <button class="chip" data-frame="#e63946">Red</button>
+        </div>
+        <label class="slider-row"><span>Frame size</span><input type="range" id="frameSize" min="0" max="60" value="24"><b id="frameSizeVal">24</b></label>
+        <button class="btn gold wide" id="photoExport2">⬇ Export photo (PNG)</button>
+      </div>
     </div>
-    <p class="muted">Frame / border:</p>
-    <div class="chips" id="frameChips">
-      <button class="chip active" data-frame="none">None</button>
-      <button class="chip" data-frame="#ffffff">White</button>
-      <button class="chip" data-frame="#111111">Black</button>
-      <button class="chip" data-frame="#f5c542">Gold</button>
-      <button class="chip" data-frame="#e63946">Red</button>
-    </div>
-    <label class="slider-row"><span>Frame size</span><input type="range" id="frameSize" min="0" max="60" value="24"><b id="frameSizeVal">24</b></label>
-  </div>
-  <div id="p-text" class="tab-panel">
-    <input type="text" id="photoText" class="text-input" placeholder="Type your text…" maxlength="80">
-    <label class="slider-row"><span>Size</span><input type="range" id="photoTextSize" min="16" max="140" value="54"><b id="photoTextSizeVal">54</b></label>
-    <label class="slider-row"><span>Up / down</span><input type="range" id="photoTextY" min="5" max="95" value="85"><b id="photoTextYVal">85%</b></label>
-    <label class="color-row"><span>Text colour</span><input type="color" id="photoTextColor" value="#ffffff"></label>
-    <button class="btn primary wide" id="photoAddText">Add text to photo</button>
-    <p class="muted">You can add more than one text. Undo removes the last change.</p>
-  </div>
-  <div id="p-draw" class="tab-panel">
-    <label class="color-row"><span>Brush colour</span><input type="color" id="brushColor" value="#ff2d55"></label>
-    <label class="slider-row"><span>Brush size</span><input type="range" id="brushSize" min="2" max="40" value="8"><b id="brushSizeVal">8</b></label>
-    <button class="btn wide" id="brushToggle">✏️ Turn brush ON, then draw on photo</button>
-    <button class="btn wide" id="drawClear">Clear drawing</button>
-  </div>
-  <div id="p-sticker" class="tab-panel">
-    <p class="muted">Tap a sticker to add it. Tap photo to move the last sticker there.</p>
-    <div class="stickers" id="stickerGrid"></div>
-    <label class="slider-row"><span>Sticker size</span><input type="range" id="stickerSize" min="30" max="220" value="90"><b id="stickerSizeVal">90</b></label>
+    <nav class="tabbar" data-tabs="photo">
+      <button class="tab active" data-panel="p-filters"><span>✨</span>Filters</button>
+      <button class="tab" data-panel="p-adjust"><span>🎚️</span>Adjust</button>
+      <button class="tab" data-panel="p-crop"><span>✂️</span>Crop</button>
+      <button class="tab" data-panel="p-text"><span>T</span>Text</button>
+      <button class="tab" data-panel="p-sticker"><span>😀</span>Stickers</button>
+      <button class="tab" data-panel="p-draw"><span>✏️</span>Draw</button>
+      <button class="tab" data-panel="p-frame"><span>🖼️</span>Frame</button>
+    </nav>
   </div>
 </section>
 
 <!-- VIDEO -->
-<section id="screen-video" class="screen">
-  <div class="stage video-stage" id="videoStage">
+<section id="screen-video" class="screen editor">
+  <div class="preview video-stage" id="videoStage">
     <video id="videoEl" playsinline preload="metadata"></video>
     <div id="videoTextOverlay" class="video-overlay"></div>
     <div id="videoEmpty" class="empty">🎬<p>Open a video to start</p></div>
+    <div class="preview-actions left"><label class="mini-btn primary">📂 Open<input type="file" id="videoInput" accept="video/*" hidden></label></div>
+    <div class="preview-actions right"><button class="mini-btn gold" id="videoExport">⬇ Export</button></div>
   </div>
-  <div class="toolbar">
-    <label class="btn primary">📂 Open video<input type="file" id="videoInput" accept="video/*" hidden></label>
-    <button class="btn" id="videoPlay">▶ Play</button>
-    <button class="btn" id="videoMute">🔊 Sound</button>
-    <button class="btn gold" id="videoExport">⬇ Export video</button>
-  </div>
-  <p class="status" id="videoStatus">Export saves the trimmed part with filters, text, speed and sound, in real time.</p>
-  <div class="progress hidden" id="videoProgressWrap"><div id="videoProgress"></div></div>
-
-  <div class="panel">
-    <h2>Trim</h2>
-    <label class="slider-row"><span>Start</span><input type="range" id="trimStart" min="0" max="100" step="0.1" value="0"><b id="trimStartVal">0.0s</b></label>
-    <label class="slider-row"><span>End</span><input type="range" id="trimEnd" min="0" max="100" step="0.1" value="100"><b id="trimEndVal">0.0s</b></label>
-    <p class="muted" id="videoTime">0.0s / 0.0s</p>
-    <h2>Speed</h2>
-    <div class="chips" id="speedChips">
-      <button class="chip" data-speed="0.5">0.5× Slow</button>
-      <button class="chip active" data-speed="1">1× Normal</button>
-      <button class="chip" data-speed="1.5">1.5×</button>
-      <button class="chip" data-speed="2">2× Fast</button>
+  <div class="timeline">
+    <button class="play-btn" id="videoPlay">▶ Play</button>
+    <div class="timeline-sliders">
+      <label class="mini-slider"><span>Start</span><input type="range" id="trimStart" min="0" max="100" step="0.1" value="0"><b id="trimStartVal">0.0s</b></label>
+      <label class="mini-slider"><span>End</span><input type="range" id="trimEnd" min="0" max="100" step="0.1" value="100"><b id="trimEndVal">0.0s</b></label>
     </div>
-    <label class="slider-row"><span>Volume</span><input type="range" id="videoVolume" min="0" max="100" value="100"><b id="videoVolumeVal">100%</b></label>
-    <h2>Shape</h2>
-    <div class="chips" id="videoAspect">
-      <button class="chip active" data-aspect="free">Original</button>
-      <button class="chip" data-aspect="9:16">9:16 Reel</button>
-      <button class="chip" data-aspect="1:1">1:1 Square</button>
-      <button class="chip" data-aspect="16:9">16:9 Wide</button>
-    </div>
+    <span class="time-label" id="videoTime">0.0s / 0.0s</span>
   </div>
-  <div class="panel">
-    <h2>Filters</h2>
-    <div class="chips" id="videoPresets"></div>
-    <div id="videoSliders"></div>
-  </div>
-  <div class="panel">
-    <h2>Text on video</h2>
-    <input type="text" id="videoText" class="text-input" placeholder="Type text to show on video…" maxlength="60">
-    <label class="slider-row"><span>Size</span><input type="range" id="videoTextSize" min="18" max="80" value="36"><b id="videoTextSizeVal">36</b></label>
-    <label class="color-row"><span>Text colour</span><input type="color" id="videoTextColor" value="#ffffff"></label>
-    <div class="row">
-      <button class="btn wide" id="videoFramePhoto">📸 Save this frame as photo</button>
-      <button class="btn wide" id="videoFrameEdit">📸 Frame → Photo editor</button>
+  <div class="sheet">
+    <div class="panels">
+      <div id="v-trim" class="tab-panel active">
+        <p class="muted">Shape:</p>
+        <div class="chips" id="videoAspect">
+          <button class="chip active" data-aspect="free">Original</button>
+          <button class="chip" data-aspect="9:16">9:16 Reel</button>
+          <button class="chip" data-aspect="1:1">1:1 Square</button>
+          <button class="chip" data-aspect="16:9">16:9 Wide</button>
+        </div>
+        <p class="hint">Trim with Start / End sliders under the video 👆</p>
+      </div>
+      <div id="v-speed" class="tab-panel">
+        <div class="chips" id="speedChips">
+          <button class="chip" data-speed="0.5">0.5× Slow</button>
+          <button class="chip active" data-speed="1">1× Normal</button>
+          <button class="chip" data-speed="1.5">1.5×</button>
+          <button class="chip" data-speed="2">2× Fast</button>
+        </div>
+      </div>
+      <div id="v-filters" class="tab-panel">
+        <div class="filter-strip" id="videoPresets"></div>
+        <div id="videoSliders"></div>
+      </div>
+      <div id="v-text" class="tab-panel">
+        <input type="text" id="videoText" class="text-input" placeholder="Type text to show on video…" maxlength="60">
+        <label class="slider-row"><span>Size</span><input type="range" id="videoTextSize" min="18" max="80" value="36"><b id="videoTextSizeVal">36</b></label>
+        <label class="color-row"><span>Text colour</span><input type="color" id="videoTextColor" value="#ffffff"></label>
+      </div>
+      <div id="v-sound" class="tab-panel">
+        <button class="btn wide" id="videoMute">🔊 Sound</button>
+        <label class="slider-row"><span>Volume</span><input type="range" id="videoVolume" min="0" max="100" value="100"><b id="videoVolumeVal">100%</b></label>
+      </div>
+      <div id="v-export" class="tab-panel">
+        <button class="btn gold wide" id="videoExport2">⬇ Export video</button>
+        <p class="status" id="videoStatus">Export saves trimmed part with filters, text, speed and sound, in real time.</p>
+        <div class="progress hidden" id="videoProgressWrap"><div id="videoProgress"></div></div>
+        <div class="row">
+          <button class="btn wide" id="videoFramePhoto">📸 Save frame as photo</button>
+          <button class="btn wide" id="videoFrameEdit">📸 Frame → Photo editor</button>
+        </div>
+      </div>
     </div>
+    <nav class="tabbar" data-tabs="video">
+      <button class="tab active" data-panel="v-trim"><span>✂️</span>Trim</button>
+      <button class="tab" data-panel="v-speed"><span>⏩</span>Speed</button>
+      <button class="tab" data-panel="v-filters"><span>✨</span>Filters</button>
+      <button class="tab" data-panel="v-text"><span>T</span>Text</button>
+      <button class="tab" data-panel="v-sound"><span>🔊</span>Sound</button>
+      <button class="tab" data-panel="v-export"><span>⬇</span>Export</button>
+    </nav>
   </div>
 </section>
 
 <!-- VOICE -->
-<section id="screen-voice" class="screen">
-  <div class="stage audio-stage">
+<section id="screen-voice" class="screen editor">
+  <div class="preview audio-stage">
     <canvas id="waveCanvas" width="720" height="220"></canvas>
     <div id="voiceEmpty" class="empty">🎙️<p>Record your voice or open audio</p></div>
+    <div class="preview-actions left"><label class="mini-btn">📂 Open<input type="file" id="audioInput" accept="audio/*" hidden></label></div>
+    <div class="preview-actions right"><button class="mini-btn gold" id="voiceExport">⬇ WAV</button></div>
   </div>
-  <div class="toolbar">
-    <button class="btn primary" id="recordBtn">⏺ Record voice</button>
-    <label class="btn">📂 Open audio<input type="file" id="audioInput" accept="audio/*" hidden></label>
-    <button class="btn" id="voicePlay">▶ Play</button>
-    <button class="btn gold" id="voiceExport">⬇ Export WAV</button>
+  <div class="timeline voice-timeline">
+    <button class="play-btn record" id="recordBtn">⏺ Record voice</button>
+    <button class="play-btn" id="voicePlay">▶ Play</button>
+    <span class="time-label" id="audioInfo">No audio loaded.</span>
   </div>
-  <p class="status" id="voiceStatus">Recording asks for microphone permission. Your voice never leaves this phone.</p>
-  <div class="panel">
-    <h2>Voice effect</h2>
-    <div class="chips big-chips" id="effectChips">
-      <button class="chip active" data-effect="normal">🙂 Normal</button>
-      <button class="chip" data-effect="chipmunk">🐿️ Chipmunk</button>
-      <button class="chip" data-effect="deep">🦁 Deep voice</button>
-      <button class="chip" data-effect="robot">🤖 Robot</button>
-      <button class="chip" data-effect="echo">🏔️ Echo</button>
-      <button class="chip" data-effect="reverb">🏛️ Hall / Reverb</button>
-      <button class="chip" data-effect="slow">🐢 Slow</button>
-      <button class="chip" data-effect="fast">⚡ Fast</button>
+  <div class="sheet">
+    <div class="panels">
+      <div id="a-effects" class="tab-panel active">
+        <div class="chips big-chips" id="effectChips">
+          <button class="chip active" data-effect="normal">🙂 Normal</button>
+          <button class="chip" data-effect="chipmunk">🐿️ Chipmunk</button>
+          <button class="chip" data-effect="deep">🦁 Deep voice</button>
+          <button class="chip" data-effect="robot">🤖 Robot</button>
+          <button class="chip" data-effect="echo">🏔️ Echo</button>
+          <button class="chip" data-effect="reverb">🏛️ Hall / Reverb</button>
+          <button class="chip" data-effect="slow">🐢 Slow</button>
+          <button class="chip" data-effect="fast">⚡ Fast</button>
+        </div>
+        <p class="hint">Tap effect — it plays same time so you hear it 👆</p>
+      </div>
+      <div id="a-trim" class="tab-panel">
+        <label class="slider-row"><span>Start</span><input type="range" id="audioTrimStart" min="0" max="100" step="0.1" value="0"><b id="audioTrimStartVal">0.0s</b></label>
+        <label class="slider-row"><span>End</span><input type="range" id="audioTrimEnd" min="0" max="100" step="0.1" value="100"><b id="audioTrimEndVal">0.0s</b></label>
+        <p class="hint">Pink part of wave on top is kept.</p>
+      </div>
+      <div id="a-export" class="tab-panel">
+        <button class="btn gold wide" id="voiceExport2">⬇ Export WAV with effect</button>
+        <p class="status" id="voiceStatus">Recording asks for microphone permission. Your voice never leaves this phone.</p>
+      </div>
     </div>
-    <h2>Trim</h2>
-    <label class="slider-row"><span>Start</span><input type="range" id="audioTrimStart" min="0" max="100" step="0.1" value="0"><b id="audioTrimStartVal">0.0s</b></label>
-    <label class="slider-row"><span>End</span><input type="range" id="audioTrimEnd" min="0" max="100" step="0.1" value="100"><b id="audioTrimEndVal">0.0s</b></label>
-    <p class="muted" id="audioInfo">No audio loaded.</p>
+    <nav class="tabbar" data-tabs="voice">
+      <button class="tab active" data-panel="a-effects"><span>🎭</span>Effects</button>
+      <button class="tab" data-panel="a-trim"><span>✂️</span>Trim</button>
+      <button class="tab" data-panel="a-export"><span>⬇</span>Export</button>
+    </nav>
   </div>
 </section>
 </main>
 
 <div id="toast" class="toast hidden"></div>
-<script src="app-v1.js"></script>
+<script src="app-v2.js"></script>
 </body>
 </html>
