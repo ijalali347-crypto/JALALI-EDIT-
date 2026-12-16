@@ -8,13 +8,13 @@
 <title>Jalali Editor</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-v4.svg" type="image/svg+xml">
-<link rel="stylesheet" href="styles-v8.css">
+<link rel="stylesheet" href="styles-v9.css">
 </head>
 <body>
 <header class="topbar">
   <button id="backBtn" class="icon-btn hidden" aria-label="Back">‹</button>
   <div class="brand"><img class="logo" src="icon-v4.svg" alt="Jalali Editor logo"><div><strong>Jalali Editor</strong><small>Photo • Video • Voice • AI Video</small></div></div>
-  <span class="version">v8</span>
+  <span class="version">v9</span>
   <button id="settingsBtn" class="icon-btn gear" aria-label="Settings">⚙️</button>
 </header>
 
@@ -50,15 +50,15 @@
   <h1 class="settings-title">⚙️ Settings</h1>
   <div class="panel">
     <h2>Jalali Editor</h2>
-    <p class="muted">Version <b>v8</b> • Photo • Video • Voice • Text to Video • Photo to Video<br>Everything stays on your phone, unless you connect your backend below.</p>
+    <p class="muted">Version <b>v9</b> • Photo • Video • Voice • Text to Video • Photo to Video<br>Render backend is pre-connected below — you can change it anytime.</p>
     <button id="installBtn" class="btn ghost hidden">📲 Install app on home screen</button>
   </div>
   <div class="panel">
     <h2>🖥️ Backend server (real rendering)</h2>
-    <p class="muted">Optional. Connect your Jalali Editor backend for real MP4 rendering with voice inside the video. Free test: run the backend on a computer (see <b>backend/README.md</b> in the repo), then paste its address here. Leave empty to keep everything on this phone.</p>
-    <input type="url" id="backendUrl" class="text-input" placeholder="https://your-backend.example.com" autocomplete="off" autocapitalize="none" spellcheck="false">
+    <p class="muted">✅ <b>Pre-connected to your Render backend</b> for real MP4 rendering with voice inside the video — no need to paste anything. You can edit the address if you move servers, or clear it to keep everything on this phone. Free Render may sleep; first check can take up to a minute to wake.</p>
+    <input type="url" id="backendUrl" class="text-input" placeholder="https://jalali-edit.onrender.com" autocomplete="off" autocapitalize="none" spellcheck="false">
     <button id="backendTestBtn" class="btn primary wide">🔌 Test connection</button>
-    <p class="status" id="backendStatus">No backend connected yet.</p>
+    <p class="status" id="backendStatus">✅ Pre-connected: https://jalali-edit.onrender.com — checking connection…</p>
     <h2>🎞️ Real footage (Pexels)</h2>
     <p class="muted">For Text to Video with <b>real video footage</b> (birds, jungle, ocean…) instead of colour background. Get a <b>free</b> API key from <b>pexels.com/api</b>, paste it here. Key is saved on this phone only and sent only to <b>your own backend</b> above when you tap “Make with backend”. Without a key, backend uses colour background and tells you.</p>
     <input type="password" id="pexelsKey" class="text-input" placeholder="Pexels API key (free)" autocomplete="off" autocapitalize="none" spellcheck="false">
@@ -393,7 +393,7 @@
     <div id="t-export" class="tab-panel">
       <button class="btn gold wide" id="tvExport">⬇ Export text video (9:16)</button>
       <button class="btn primary wide" id="tvBackendBtn">🖥️ Make with backend (real MP4 + voice)</button>
-      <p class="status" id="tvStatus">Export records in real time. Keep page open. Backend makes a real MP4 with voice inside — set Backend URL in Settings ⚙️ first.</p>
+      <p class="status" id="tvStatus">Export records in real time. Keep page open. Backend (pre-connected Render) makes a real MP4 with voice inside.</p>
       <div class="progress hidden" id="tvProgressWrap"><div id="tvProgress"></div></div>
     </div>
   </div>
@@ -475,7 +475,7 @@
     <div id="pv-export" class="tab-panel">
       <button class="btn gold wide" id="pvExport">⬇ Export photo video</button>
       <button class="btn primary wide" id="pvBackendBtn">🖥️ Make with backend (real MP4)</button>
-      <p class="status" id="pvStatus">Export records in real time. Keep page open. Backend renders a real MP4 on your server — set Backend URL in Settings ⚙️ first.</p>
+      <p class="status" id="pvStatus">Export records in real time. Keep page open. Backend (pre-connected Render) renders a real MP4 on your server.</p>
       <div class="progress hidden" id="pvProgressWrap"><div id="pvProgress"></div></div>
     </div>
   </div>
@@ -491,6 +491,6 @@
 
 <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 <div id="busyOverlay" class="busy hidden" role="status" aria-live="polite"><div class="busy-card"><span class="spinner" aria-hidden="true"></span><p id="busyText">Working…</p></div></div>
-<script src="app-v8.js"></script>
+<script src="app-v9.js"></script>
 </body>
 </html>

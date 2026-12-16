@@ -4,6 +4,16 @@ A free photo, video, voice-effects, text-to-video and photo-to-video editor that
 **Everything stays on your device** by default — no upload, no account.
 Optional backend (below) renders real MP4s on **your own** server.
 
+## v9 Render backend pre-connected
+The app now defaults to the owner's Render backend
+**https://jalali-edit.onrender.com** — Settings ⚙️ shows it already
+filled in and checks the connection when Settings opens (and on
+**Test connection**), so **Make with backend** in Text/Photo to Video
+works without pasting a URL. The address stays editable: type a
+different server to use that instead, or clear it to stay on-device
+(clearing is remembered). Free Render sleeps when idle, so the first
+check/render can take up to a minute to wake.
+
 ## v8 templates + richer tools
 - **Home:** search tools by word (photo/video/voice/cartoon…) and
   **Quick templates** — Reel 9:16, Story 9:16, YouTube 16:9, Square 1:1 —
@@ -118,9 +128,9 @@ It then opens like a normal app and works offline after the first load.
 
 ## Files
 - `index.html` — the app screens
-- `styles-v8.css` — design
-- `app-v8.js` — all editor logic
+- `styles-v9.css` — design
+- `app-v9.js` — all editor logic
 - `backend/` — optional real-rendering server (FastAPI + ffmpeg)
 - `manifest.webmanifest`, `sw.js`, `icon-v4.svg` — installable PWA
 
-Version: **v8**
+Version: **v9**
