@@ -1,13 +1,13 @@
 'use strict';
 /* Jalali Editor service worker v17 — resilient cache, network-first pages. */
-var CACHE = 'jalali-editor-v18';
+var CACHE = 'jalali-editor-v19';
 var ASSETS = [
   './',
   './index.html',
-  './styles-v18.css',
-  './app-v18.js',
+  './styles-v19.css',
+  './app-v19.js',
   './manifest.webmanifest',
-  './icon-v18.svg'
+  './icon-v19.svg'
 ];
 self.addEventListener('install', function (event) {
   event.waitUntil(
