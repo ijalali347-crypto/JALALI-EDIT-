@@ -8,33 +8,46 @@
 <title>Jalali Editor</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-v4.svg" type="image/svg+xml">
-<link rel="stylesheet" href="styles-v11.css">
+<link rel="stylesheet" href="styles-v12.css">
 </head>
 <body>
 <header class="topbar">
   <button id="backBtn" class="icon-btn hidden" aria-label="Back">‹</button>
   <div class="brand"><img class="logo" src="icon-v4.svg" alt="Jalali Editor logo"><div><strong>Jalali Editor</strong><small>Photo • Video • Voice • AI Video</small></div></div>
-  <span class="version">v11</span>
+  <span class="version">v12</span>
   <button id="settingsBtn" class="icon-btn gear" aria-label="Settings">⚙️</button>
 </header>
 
 <main>
 <!-- HOME -->
 <section id="screen-home" class="screen active">
-  <div class="bento" id="projectCards">
-    <div class="hero bento-hero">
-      <span class="bento-kicker">✨ JALALI EDITOR</span>
-      <h1>Create anything.<br><span>Right on your phone.</span></h1>
-      <p>No upload. No account. Your files stay on your device.</p>
+  <div class="cc-wrap" id="projectCards">
+    <div class="cc-hero">
+      <div class="cc-hero-top">
+        <label class="cc-search"><span aria-hidden="true">✦</span><input type="search" id="homeSearch" placeholder="Search tools…" aria-label="Search editor tools" autocomplete="off"></label>
+        <span class="cc-version">v12</span>
+      </div>
+      <div class="cc-hero-art" aria-hidden="true"><span class="cc-play">▶</span><span class="cc-ring r1"></span><span class="cc-ring r2"></span></div>
+      <p class="cc-hero-kicker">Jalali Editor · AI video</p>
+      <h1>Create videos<br>right on your phone</h1>
     </div>
-    <button id="newProjectBtn" class="new-project bento-tile bento-new"><span class="plus">＋</span><span>New project<small>Start creating</small></span></button>
-    <label class="search-row bento-tile bento-search"><span aria-hidden="true">🔎</span><input type="search" id="homeSearch" class="search-input" placeholder="Search tools…" aria-label="Search editor tools" autocomplete="off"></label>
-    <button class="big-card photo-card bento-tile bento-photo" data-open="photo" data-search="photo picture image filter crop text sticker draw beauty"><span class="card-icon">🖼️</span><strong>Photo</strong><small>Filters, crop, text, stickers, draw &amp; beauty</small><span class="bento-arrow" aria-hidden="true">↗</span></button>
-    <button class="big-card video-card bento-tile bento-video" data-open="video" data-search="video reel youtube trim speed filter music cover"><span class="card-icon">🎬</span><strong>Video</strong><small>Trim, speed, filters, text</small><span class="bento-arrow" aria-hidden="true">↗</span></button>
-    <button class="big-card voice-card bento-tile bento-voice" data-open="voice" data-search="voice audio record effect chipmunk robot child music"><span class="card-icon">🎙️</span><strong>Voice</strong><small>Chipmunk, deep, robot, echo</small><span class="bento-arrow" aria-hidden="true">↗</span></button>
-    <button class="big-card textvideo-card bento-tile bento-textvideo" data-open="textvideo" data-search="text to video script cartoon kids ship funny news caption ai"><span class="card-icon">✍️🎬</span><strong>Text to Video</strong><small>Write script → scenes, captions, voice</small><span class="bento-arrow" aria-hidden="true">↗</span></button>
-    <button class="big-card photovideo-card bento-tile bento-photovideo" data-open="photovideo" data-search="photo to video slideshow cartoon kids ship funny news music"><span class="card-icon">🖼️🎬</span><strong>Photo to Video</strong><small>Photos → motion slideshow video</small><span class="bento-arrow" aria-hidden="true">↗</span></button>
-    <div class="bento-tile bento-templates">
+    <div class="cc-maincards">
+      <button class="cc-maincard" data-open="video" data-search="new video reel youtube trim"><span class="cc-mainicon">＋</span><strong>New video</strong></button>
+      <button class="cc-maincard" data-open="photo" data-search="edit photo picture filter crop"><span class="cc-badge">Free templates</span><span class="cc-mainicon">▣</span><strong>Edit photo</strong></button>
+    </div>
+    <div class="cc-recents" id="homeRecentRow" aria-label="Recent projects"></div>
+    <div class="cc-tools" aria-label="Editor tools">
+      <button class="cc-tool" data-open="video" data-search="autocut video trim speed"><span>▶✦</span>AutoCut</button>
+      <button class="cc-tool" data-open="photo" data-search="retouch photo beauty filter"><span>◎✦</span>Retouch</button>
+      <button class="cc-tool" data-open="voice" data-search="voice audio record effect"><span>🎙</span>Voice</button>
+      <button class="cc-tool" data-open="textvideo" data-search="ai generator text to video script"><span>▣✦</span>AI generator</button>
+      <button class="cc-tool" data-open="photo" data-search="auto enhance photo beauty sharpen"><span>✦</span>Auto enhance</button>
+      <button class="cc-tool" data-open="photo" data-search="photo editor crop text sticker draw"><span>▣✎</span>Photo editor</button>
+      <button class="cc-tool" data-open="photovideo" data-search="photo tools photo to video slideshow"><span>▣▶</span>Photo tools</button>
+      <button class="cc-tool" id="ccTemplatesTool" data-search="templates reel story youtube square"><span>▦</span>Templates</button>
+      <button class="cc-tool" data-open="video" data-search="ai clipper video cover music"><span>✂✦</span>AI clipper</button>
+    </div>
+    <div class="cc-templates" id="ccTemplates">
       <p class="section-label">⚡ Quick templates</p>
       <div class="template-row" id="homeTemplates" role="group" aria-label="Quick templates">
         <button class="template-card" data-template="reel"><span>📱</span><strong>Reel</strong><small>9:16 video</small></button>
@@ -43,18 +56,22 @@
         <button class="template-card" data-template="square"><span>⬜</span><strong>Square</strong><small>1:1 photo</small></button>
       </div>
     </div>
-    <button class="bento-tile bento-mini bento-recent" id="homeRecentBtn"><span class="card-icon">🕘</span><strong>Recent</strong><small>Your projects</small></button>
-    <button class="bento-tile bento-mini bento-settings" id="homeSettingsBtn"><span class="card-icon">⚙️</span><strong>Settings</strong><small>Backend &amp; help</small></button>
-    <div class="bento-tile bento-privacy"><span aria-hidden="true">🔒</span><p><strong>Private by design</strong><small>Files stay on this phone. Backend only when you tap it.</small></p></div>
+    <p class="hint hidden" id="homeSearchEmpty" role="status">No tool found. Try “photo”, “video”, “voice” or “cartoon”.</p>
   </div>
-  <p class="hint hidden" id="homeSearchEmpty" role="status">No tool found. Try “photo”, “video”, “voice” or “cartoon”.</p>
+  <nav class="cc-tabbar" aria-label="Main">
+    <button class="cc-tab active" data-cc-tab="edit"><span>✂</span>Edit</button>
+    <button class="cc-tab" data-cc-tab="templates"><span>▦</span>Templates</button>
+    <button class="cc-tab" data-cc-tab="ailab"><span>✦</span>AI Lab</button>
+    <button class="cc-tab" data-cc-tab="library"><span>▤</span>Library</button>
+    <button class="cc-tab" data-cc-tab="me"><span>◎</span>Me</button>
+  </nav>
 </section>
 <!-- SETTINGS -->
 <section id="screen-settings" class="screen settings-screen">
   <h1 class="settings-title">⚙️ Settings</h1>
   <div class="panel">
     <h2>Jalali Editor</h2>
-    <p class="muted">Version <b>v11</b> • Photo • Video • Voice • Text to Video • Photo to Video<br>Render backend is pre-connected below — you can change it anytime.</p>
+    <p class="muted">Version <b>v12</b> • Photo • Video • Voice • Text to Video • Photo to Video<br>Render backend is pre-connected below — you can change it anytime.</p>
     <button id="installBtn" class="btn ghost hidden">📲 Install app on home screen</button>
   </div>
   <div class="panel">
@@ -500,6 +517,6 @@
 
 <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 <div id="busyOverlay" class="busy hidden" role="status" aria-live="polite"><div class="busy-card"><span class="spinner" aria-hidden="true"></span><p id="busyText">Working…</p></div></div>
-<script src="app-v11.js"></script>
+<script src="app-v12.js"></script>
 </body>
 </html>
