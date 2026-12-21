@@ -1,14 +1,8 @@
-# Jalali Editor
+# Jalali Editor v17
 
-Free photo, video and voice editor in the phone browser. Everything stays
-on your phone — no account, no server, no upload.
+Dark OLED (#0D0D0F/#18181C/#24242A, cyan #00F2EA) photo/video/voice editor + local AI-style studios. Everything in browser, no account/server/key.
 
-## v16
-- Photo editor: filters, crop with drag handles and size shapes, movable
-  text and stickers, draw, frames, PNG/JPG export.
-- Video editor: dark timeline, trim, speed, filters, movable timed text,
-  voiceover recording/upload, background music, add more clips, cover
-  frame, export.
-- Voice editor: record or open audio, trim, voice effects, WAV export.
-- Sky-blue home with logo, quick sizes (Reel/Story/YouTube/Square),
-  recent projects and settings on this phone only.
+- Home: New Project, AI Video Studio, AI Design Studio, Auto Cut; Captions/Retouch/Remove BG/Teleprompter/Translator strip; Edit drafts / Templates / AI Tools tabs.
+- Editor: preview, magnetic-style timeline with centre playhead, audio/caption/FX lanes, contextual clip toolbar (Split/Speed/Animation/Delete/Mask/Opacity/Voice), multi-clip trim, captions (speech if browser supports + manual + TTS), stickers, ratio/adjust.
+- Studios: prompt→brief/script/canvas scenes/TTS/export; poster canvas PNG; colour-key Remove BG; beat detection; teleprompter; offline EN-Urdu word translator.
+- Kept: photo crop/movable text, video voiceover/music, export. Browser limits: export real-time WebM/MP4, 4K option capped by device/browser, true subject cutout/external AI footage needs a server model (not faked).
