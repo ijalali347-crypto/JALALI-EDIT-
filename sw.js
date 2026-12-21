@@ -1,11 +1,11 @@
 'use strict';
-/* Jalali Editor service worker v10 — resilient cache, network-first pages. */
-var CACHE = 'jalali-editor-v10';
+/* Jalali Editor service worker v11 — resilient cache, network-first pages. */
+var CACHE = 'jalali-editor-v11';
 var ASSETS = [
   './',
   './index.html',
-  './styles-v10.css',
-  './app-v10.js',
+  './styles-v11.css',
+  './app-v11.js',
   './manifest.webmanifest',
   './icon-v4.svg'
 ];

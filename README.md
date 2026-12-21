@@ -4,6 +4,12 @@ A free photo, video, voice-effects, text-to-video and photo-to-video editor that
 **Everything stays on your device** by default — no upload, no account.
 Optional backend (below) renders real MP4s on **your own** server.
 
+## v11 Bento Grid home
+Home screen redesigned as a Bento Grid: varied-size rounded sky tiles for
+New project, search, Photo (large), Video, Voice, Text to Video, Photo to
+Video, Quick templates, Recent, Settings and privacy. All editor functions,
+backend, settings and storage unchanged; editor previews stay pinned.
+
 ## v10 Pixabay real-footage fallback
 Pexels has paused issuing new API keys, so real footage now also works
 with a **free Pixabay key**: sign up free at **pixabay.com**, open
@@ -141,9 +147,9 @@ It then opens like a normal app and works offline after the first load.
 
 ## Files
 - `index.html` — the app screens
-- `styles-v10.css` — design
-- `app-v10.js` — all editor logic
+- `styles-v11.css` — design
+- `app-v11.js` — all editor logic
 - `backend/` — optional real-rendering server (FastAPI + ffmpeg)
 - `manifest.webmanifest`, `sw.js`, `icon-v4.svg` — installable PWA
 
-Version: **v10**
+Version: **v11**
